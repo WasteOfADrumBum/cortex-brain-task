@@ -16,9 +16,19 @@
   ],
   "headers": [
     {
+      "source": "/:path*",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" }
+      ]
+    },
+    {
       "source": "/",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "frame-src 'self' https://open.spotify.com https://accounts.google.com" }
+        { "key": "Content-Security-Policy", "value": "frame-src 'self' https://open.spotify.com https://accounts.google.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'" }
       ]
     },
     {
