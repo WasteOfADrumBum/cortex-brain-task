@@ -230,13 +230,13 @@ const Drive = (() => {
   // Finds a "briefings" folder whose parent is named "Cortex" and returns its .md files, newest name first, with
   // the folder's link. Returns { files: [], folder: null } when there is no such folder yet.
   async function briefings() {
-    const dirs = await list(`name = 'briefings' and mimeType = '${FOLDER}' and trashed = false`);
+    const dirs = await list(`name = 'briefings' and mimeType = '${FOLDER}' and 'me' in owners and trashed = false`);
     for (const d of dirs) {
       const parents = d.parents || [];
       for (const p of parents) {
         const parent = await request(`${API}/files/${encodeURIComponent(p)}?fields=name&supportsAllDrives=true`);
         if (parent.name !== "Cortex") continue;
-        const files = (await list(`'${quote(d.id)}' in parents and trashed = false and name contains '.md'`))
+        const files = (await list(`'${quote(d.id)}' in parents and 'me' in owners and trashed = false and name contains '.md'`))
           .sort((a, b) => b.name.localeCompare(a.name));
         return { files, folder: d };
       }

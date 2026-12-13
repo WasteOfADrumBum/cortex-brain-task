@@ -99,8 +99,9 @@ export async function decide(body, deps) {
   const prior = state[id];
   /** @param {ApprovalRecord} rec @param {string} result */
   const remember = async (rec, result, decisionName = decision) => {
-    state[id] = rec;
-    await deps.writeState(state);
+    const latest = await deps.readState(); // re-read so a decision made meanwhile on another card isn't wiped
+    latest[id] = rec;
+    await deps.writeState(latest);
     await deps.audit({ at, id, action: rec.action, targetId: rec.targetId, decision: decisionName, result });
   };
 
