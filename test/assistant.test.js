@@ -185,6 +185,21 @@ test("reject runs nothing; unsupported and mismatched proposals are refused befo
   assert.equal((await decide({ id: "p-1", decision: "maybe", proposal: resched }, f.deps)).status, 400);
 });
 
+test("a decision made while another is running is kept, not overwritten", async () => {
+  const f = fakes();
+  const setDue = f.deps.todoist.setDue;
+  const other = { ...resched, id: "p-2" };
+  // While p-1 runs (after it read the state, before it writes), p-2 is rejected on another card.
+  f.deps.todoist.setDue = async (id, when) => {
+    await setDue(id, when);
+    assert.equal((await decide({ id: "p-2", decision: "reject", proposal: other, tz: TZ }, f.deps)).status, 200);
+  };
+  const r = await decide({ id: "p-1", decision: "approve", proposal: resched, tz: TZ }, f.deps);
+  assert.equal(r.status, 200);
+  assert.equal(f.state["p-1"].status, "approved");
+  assert.equal(f.state["p-2"]?.status, "rejected", "the decision made meanwhile survives");
+});
+
 test("a calendar move keeps the event's length, and creates return the new id", async () => {
   const f = fakes();
   const mv = { id: "p-5", action: "calendar.move", eventId: "e1", from: "2026-10-14T09:30", to: "2026-10-14T11:00" };
