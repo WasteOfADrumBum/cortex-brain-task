@@ -16,7 +16,7 @@
     "check:feeds": "node scripts/check-feeds.mjs"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "axe-core": "^4.14.1",
     "playwright": "^1.66.0",
     "typescript": "^5.9.0"
