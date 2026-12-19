@@ -20,6 +20,13 @@ export const CONNECTIONS = [
     optional: false,
   },
   {
+    id: 'session',
+    label: 'Google sign-in check (server)',
+    vars: ['ALLOWED_EMAIL', 'SESSION_SECRET', 'GOOGLE_SIGNIN_CLIENT_ID'],
+    unlocks: 'The server checks your Google sign-in before it reads or changes anything, instead of trusting a saved dashboard key. Once it is set and you have signed in, remove DASH_KEY.',
+    optional: false,
+  },
+  {
     id: 'google',
     label: 'Google Drive and Calendar (server)',
     vars: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN'],

@@ -7,7 +7,6 @@ import { parseBriefing, pickBriefing, briefingDate } from "/src/briefing-lib.js"
 import { describe, UNDO_SECONDS } from "/src/approvals-lib.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const key = () => { try { return localStorage.getItem("dashKey") || ""; } catch { return ""; } };
 const DONE = ["approved", "rejected", "undone"];
 const dayText = (ymd) => new Date(`${ymd}T12:00`).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
@@ -42,10 +41,10 @@ const demoDecisions = {};
 export async function loadDecisions() {
   if (Demo.on) return { configured: true, decisions: demoDecisions };
   let res = null, body = null;
-  try { res = await fetch("/api/approvals", { headers: key() ? { "x-dash-key": key() } : {} }); } catch { /* offline */ }
+  try { res = await Drive.api("/api/approvals"); } catch { /* offline */ }
   try { body = await res?.json(); } catch { /* not JSON */ }
   if (!res) return { message: "Couldn't reach Cortex (offline or blocked), so approving is off for now." };
-  if (res.status === 401) return { needKey: true, message: "Enter your dashboard key (Top 3 on Home, or the Planner) to approve proposals." };
+  if (res.status === 401) return { needKey: true, message: Drive.signInText("approve proposals") || "Enter your dashboard key (Top 3 on Home, or the Planner) to approve proposals." };
   if (!res.ok || !body) return { message: res.status === 404 ? "The approvals route isn't deployed yet." : `Approvals unavailable: ${body?.error || `error ${res.status}`}.` };
   return body;
 }
@@ -53,9 +52,10 @@ export async function loadDecisions() {
 async function post(payload) {
   let res = null, body = null;
   try {
-    res = await fetch("/api/approvals", {
+    // Drive.api sends the Google session cookie (and the saved dashboard key while the server still takes it).
+    res = await Drive.api("/api/approvals", {
       method: "POST",
-      headers: { "content-type": "application/json", ...(key() ? { "x-dash-key": key() } : {}) },
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({ ...payload, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
     });
   } catch { /* offline */ }
