@@ -1,28 +1,32 @@
 {
   "stateVersion": 1,
-  "revision": 9,
-  "checkpointId": "cp-2026-11-19-finances-honest-dashboard",
+  "revision": 10,
+  "checkpointId": "cp-2026-12-19-security-audit-fixes",
   "projectId": "cortex",
   "repository": "https://github.com/WasteOfADrumBum/cortex-brain-task",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
   "recorded": {
-    "branch": "feat/finances-honest-dashboard",
-    "commit": "354330b8f4d28c2acb0911420d6225a97d300c16",
-    "recordedAt": "2026-11-19T22:39:51Z"
+    "branch": "main",
+    "commit": "8b58e2c67fac57519117c49dff65370f0fd61183",
+    "recordedAt": "2026-12-19T19:37:17Z"
   },
   "development": {
-    "milestone": "Cortex v2 (after 1.0)",
+    "milestone": "Cortex 2.0 sign-off and security hardening",
     "activeTask": {
-      "id": "finances-honest-dashboard",
-      "title": "Rebuild the Finances tab to read the J&M P&L sheet honestly"
+      "id": "security-audit-2026-12",
+      "title": "Security audit fixes: dead finance routes, secret scan, script CSP, private file ids, server-side sign-in"
     },
-    "workingBranch": "feat/finances-honest-dashboard",
-    "activePr": 50,
+    "workingBranch": null,
+    "activePr": null,
     "lastCompleted": [
-      "Finances rebuild: src/finance-model.js (money rules), wider sheet reader, seven views, docs/finances.md; PR #50 open, CI green (tests, axe, checkpoint)."
+      "PR #50 (Finances read the P&L sheet honestly) merged 2026-11-19; PRs #51 to #57 merged since (AI standards, security headers and Dependabot, dependency bumps, concurrent approval decisions).",
+      "Opened PRs: #58 removes /api/finance and /api/ingest/finance; #59 adds a pinned gitleaks scan to CI; #60 sets script-src 'self'; #62 server-side Google sign-in with a session cookie; #63 moves Drive file ids out of config.js (built on #62); plus this housekeeping PR (SECURITY.md, checkpoint, ROADMAP)."
     ],
-    "inProgress": [],
-    "nextAction": "Joshua Small checks /finances signed in with the real sheet on the Vercel preview or after merge, then decides whether to merge PR #50."
+    "inProgress": [
+      "PRs #58, #59, #60, #62, #63 and this housekeeping PR wait for Joshua Small's review and merge.",
+      "Cortex 2.0 release attestation (the Hub's 19 gates) waits for Joshua Small."
+    ],
+    "nextAction": "Joshua Small sets the Vercel variables listed in #62 and #63, then reviews and merges #58, #59, #60, #62, then #63 (only after the CORTEX_* file id variables exist), then this PR. After that, sign in again on each device and remove DASH_KEY and ALLOW_DASH_KEY."
   },
   "decisions": {
     "made": [
@@ -40,29 +44,41 @@
   "verification": {
     "testsRun": [
       {
-        "command": "npm test",
+        "command": "npm test (CI job 'Type check and tests')",
         "result": "pass",
-        "commit": "354330b8f4d28c2acb0911420d6225a97d300c16",
-        "at": "2026-11-19T22:39:51Z",
-        "ciRunUrl": null
+        "commit": "8b58e2c67fac57519117c49dff65370f0fd61183",
+        "at": "2026-12-18T21:57:44Z",
+        "ciRunUrl": "https://github.com/WasteOfADrumBum/cortex-brain-task/actions/runs/50396804790"
+      },
+      {
+        "command": "npm run check:a11y (CI job 'Accessibility (axe)')",
+        "result": "pass",
+        "commit": "8b58e2c67fac57519117c49dff65370f0fd61183",
+        "at": "2026-12-18T21:58:22Z",
+        "ciRunUrl": "https://github.com/WasteOfADrumBum/cortex-brain-task/actions/runs/50396804790"
       }
     ],
     "unverifiedChanges": [
-      "Finances with the real sheet (needs the owner's Google sign-in); tab links depend on the Sheets API or config tab ids"
+      "The open security PRs are checked by CI only; server-side sign-in (#62) and private file ids (#63) also need a signed-in check on the live site after the owner sets their variables.",
+      "Cortex 2.0 is live but not yet attested by the owner."
     ]
   },
   "handoff": {
     "lastAgent": {
       "tool": "Claude Code",
-      "model": null
+      "model": "claude-opus-5-5"
     },
-    "checkpointedAt": "2026-11-19T22:39:51Z",
-    "unfinished": [],
+    "checkpointedAt": "2026-12-19T19:37:17Z",
+    "unfinished": [
+      "Owner decision: make the repo private or scrub git history (the old file ids and tab names remain in history).",
+      "ROADMAP open questions for Joshua: Vault legend words, News sources for two categories, briefing time, Muse check."
+    ],
     "blockers": [
       "Merge approval belongs to Joshua Small",
-      "Live Finances check needs his Google sign-in"
+      "#63 must not merge before CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID and CORTEX_ABOUT_DOC_ID are set in Vercel",
+      "Server sign-in takes effect only after ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID are set in Vercel"
     ],
-    "continuation": "Joshua Small checks /finances with the real sheet, then decides on merging PR #50.",
+    "continuation": "Joshua Small sets the Vercel variables from #62 and #63, merges the open PRs in the order in nextAction, and posts the 2.0 attestation.",
     "uncommittedWorkOutsideCheckpoint": "none",
     "persistedBy": "local-file"
   },
