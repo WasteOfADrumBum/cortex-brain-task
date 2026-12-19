@@ -1,6 +1,9 @@
 // Google Drive access (read-only). Sign-in sends the whole page to Google and back (OAuth 2.0 for client-side web
 // apps, response_type=token), instead of a popup: Google's popup could finish without ever handing the token back
 // to the page, which left Cortex on the sign-in screen with no message.
+// Once the server has Google sign-in set up (GET /api/session says enabled), the same trip also asks for an ID token
+// (openid email); it goes straight to POST /api/session, which checks it and sets Cortex's HttpOnly session cookie.
+// Drive.api() is how pages call Cortex's own /api routes: it waits for that cookie and sends it.
 const Drive = (() => {
   const SCOPE = "https://www.googleapis.com/auth/drive.readonly";
   const API = "https://www.googleapis.com/drive/v3";
@@ -14,11 +17,18 @@ const Drive = (() => {
   const LINKED_KEY = "cortex.drive.linked";
   // The sign-in in flight: a random state value and the page to return to. Kept for this tab only.
   const PENDING_KEY = "cortex.drive.pending";
+  // "1" when the server last said Google sign-in is set up, so the next sign-in asks for an ID token too.
+  const SESSION_ON_KEY = "cortex.session.enabled";
+  // Why the server didn't accept the last sign-in, kept for this tab so it survives the hop back to the start page.
+  const PROBLEM_KEY = "cortex.session.problem";
 
   let token = null;
   let expiresAt = 0;
   let lastError = "";
   let onChange = () => {};
+  let sessionReady = Promise.resolve(false); // the ID token exchange after a sign-in, when there is one
+  let exchanged = false; // true once this page load swapped an ID token for a session cookie
+  let needSignIn = false; // the last /api answer asked for Google sign-in
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -53,6 +63,16 @@ const Drive = (() => {
   // Google sends the page back here. It must be listed under the client's Authorized redirect URIs.
   const redirectUri = () => `${location.origin}/`;
 
+  const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  // The nonce inside an ID token, so an ID token this tab didn't ask for is never sent on. Only read, not trusted:
+  // the server checks the signature.
+  function tokenNonce(jwt) {
+    try {
+      const part = String(jwt).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(atob(part + "=".repeat((4 - (part.length % 4)) % 4))).nonce || "";
+    } catch { return ""; }
+  }
+
   // Google's error codes in plain words. Anything else is shown as Google sent it.
   const ERRORS = {
     access_denied: "Sign-in was cancelled, or Google didn't allow it. Try again and choose Continue on each Google screen.",
@@ -79,11 +99,32 @@ const Drive = (() => {
     if (!scopes.includes(SCOPE)) {
       return { error: "Google didn't give Cortex read access to Drive. Sign in again and allow Drive access." };
     }
+    const idToken = p.get("id_token");
     return {
       token: p.get("access_token"),
       expiresAt: now + (Number(p.get("expires_in")) || 3600) * 1000,
       path: pending.path && pending.path.startsWith("/") && !pending.path.startsWith("//") ? pending.path : "/",
+      ...(idToken && pending.nonce && tokenNonce(idToken) === pending.nonce ? { idToken } : {}),
     };
+  }
+
+  // Swaps Google's ID token for Cortex's session cookie. A refusal is kept as a message for the pages; the Drive
+  // link itself keeps working either way.
+  async function startSession(idToken) {
+    let problem = "";
+    try {
+      const res = await fetch("/api/session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ credential: idToken }),
+      });
+      if (!res.ok) problem = (await res.json().catch(() => ({}))).error || `Cortex's server refused the sign-in (error ${res.status}).`;
+    } catch {
+      problem = "Cortex's server couldn't be reached to finish signing in.";
+    }
+    if (problem) tab.set(PROBLEM_KEY, problem); else { tab.del(PROBLEM_KEY); exchanged = true; }
+    return !problem;
   }
 
   // Runs as soon as this script loads, so pages see the new session on first paint.
@@ -99,12 +140,31 @@ const Drive = (() => {
     token = r.token;
     expiresAt = r.expiresAt;
     saveSession();
-    if (r.path !== location.pathname + location.search) location.replace(r.path);
+    const back = () => { if (r.path !== location.pathname + location.search) location.replace(r.path); };
+    // With an ID token, leave only after the session cookie is set, or the exchange would be cut off.
+    if (r.idToken) { sessionReady = startSession(r.idToken); sessionReady.then(back); } else back();
   })();
+
+  // Asks the server whether Google sign-in is set up (remembered for the next sign-in) and whether this browser
+  // has a session. A Drive link from before the server's sign-in was set up has no session, so it is ended and the
+  // page offers to sign in again, once: not when this page just made a session or the server refused the last one.
+  async function checkSession() {
+    if (typeof fetch !== "function" || (typeof Demo !== "undefined" && Demo.on)) return;
+    await sessionReady;
+    let info = null;
+    try { info = await (await fetch("/api/session", { credentials: "same-origin" })).json(); } catch { return; }
+    if (!info || typeof info.enabled !== "boolean") return;
+    store.set(SESSION_ON_KEY, info.enabled ? "1" : "0");
+    if (info.enabled && !info.signedIn && linked() && !exchanged && !tab.get(PROBLEM_KEY)) {
+      dropToken();
+      onChange("expired");
+    }
+  }
 
   async function init(changeHandler) {
     onChange = changeHandler;
     if (!configured()) return "unconfigured";
+    checkSession();
     if (lastError) return "error";
     if (restoreSession()) return "linked";
     return store.get(LINKED_KEY) ? "expired" : "ready";
@@ -112,8 +172,10 @@ const Drive = (() => {
 
   function signIn() {
     if (!configured()) return;
-    const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-    if (!tab.set(PENDING_KEY, JSON.stringify({ state, path: location.pathname + location.search }))) {
+    const state = randomHex();
+    // With the server's sign-in set up, also ask for an ID token (and the email in it) for POST /api/session.
+    const nonce = store.get(SESSION_ON_KEY) === "1" ? randomHex() : "";
+    if (!tab.set(PENDING_KEY, JSON.stringify({ state, path: location.pathname + location.search, ...(nonce ? { nonce } : {}) }))) {
       lastError = "This browser is blocking site storage, which sign-in needs. Allow it for this site and try again.";
       onChange("error", lastError);
       return;
@@ -121,11 +183,12 @@ const Drive = (() => {
     const params = new URLSearchParams({
       client_id: window.CORTEX_CONFIG.googleClientId.trim(),
       redirect_uri: redirectUri(),
-      response_type: "token",
-      scope: SCOPE,
+      response_type: nonce ? "token id_token" : "token",
+      scope: nonce ? `openid email ${SCOPE}` : SCOPE,
       include_granted_scopes: "true",
       state,
     });
+    if (nonce) params.set("nonce", nonce);
     // After the first consent, skip the consent screen and just confirm the account.
     if (!store.get(LINKED_KEY)) params.set("prompt", "consent");
     location.assign(`${AUTH}?${params}`);
@@ -141,9 +204,38 @@ const Drive = (() => {
         body: new URLSearchParams({ token }),
       }).catch(() => {});
     }
+    // End Cortex's own session too (the HttpOnly cookie can only be cleared by the server).
+    if (typeof fetch === "function") fetch("/api/session", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
+    tab.del(PROBLEM_KEY);
     dropToken();
     store.del(LINKED_KEY);
     onChange("signed-out");
+  }
+
+  /**
+   * Calls one of Cortex's own /api routes: waits for a sign-in in progress, sends the session cookie, and sends the
+   * older dashboard key too while this browser still has one saved. Resolves to the Response, like fetch.
+   * @param {string} url
+   * @param {RequestInit} [init]
+   */
+  async function api(url, init = {}) {
+    await sessionReady;
+    const headers = { ...(init.headers || {}) };
+    const key = store.get("dashKey");
+    if (key) headers["x-dash-key"] = key;
+    const res = await fetch(url, { ...init, headers, credentials: "same-origin" });
+    if (res.status === 401) {
+      const body = await res.clone().json().catch(() => ({}));
+      needSignIn = body.signIn === true && body.dashKey === false;
+    } else if (res.ok) needSignIn = false;
+    return res;
+  }
+  // What to tell someone a route turned away, once the server takes only Google sign-in (no dashboard key).
+  // Returns "" while the key still works, so pages keep their own key wording and key form.
+  function signInText(what) {
+    if (!needSignIn) return "";
+    const problem = tab.get(PROBLEM_KEY);
+    return problem ? `${problem} Sign in with Google again (top bar) to ${what}.` : `Sign in with Google (top bar) to ${what}.`;
   }
 
   const linked = () => Boolean(token) && Date.now() < expiresAt - 30000;
@@ -260,5 +352,42 @@ const Drive = (() => {
     return request(`${API}/files/${encodeURIComponent(id)}/export?mimeType=${encodeURIComponent(mime)}`, "bytes");
   }
 
-  return { init, signIn, signOut, linked, hasSession, readReturn, error: () => lastError, loadBrain, storage, searchContent, readFile, briefings, sheetInfo, sheetTabs, exportXlsx, configured };
+  // ---------- The owner's own Drive file ids, from GET /api/files (kept out of the public config.js) ----------
+  const FILE_VARS = { financeSheet: "CORTEX_FINANCE_SHEET_ID", brainFolder: "CORTEX_BRAIN_FOLDER_ID", rulesDoc: "CORTEX_RULES_DOC_ID", aboutDoc: "CORTEX_ABOUT_DOC_ID" };
+  let filesPending = null;
+  // { files } (null for each one not set up) or { message } when the server can't be asked. One request per page;
+  // a failed one is tried again next time.
+  function privateFiles() {
+    return (filesPending ||= (async () => {
+      let res = null, body = null;
+      try { res = await api("/api/files"); } catch { /* offline */ }
+      try { body = await res?.json(); } catch { /* not JSON */ }
+      if (!res?.ok) filesPending = null;
+      if (body?.files) return { files: body.files };
+      if (!res) return { message: "Cortex's server couldn't be reached to find your Drive files." };
+      if (res.status === 401) return { message: signInText("open your Drive files") || "Enter your dashboard key on the Planner so Cortex can find your Drive files." };
+      return { message: body?.error ? `${body.error}.` : `Cortex couldn't look up your Drive files (error ${res.status}).` };
+    })());
+  }
+  /**
+   * One file's id, or a message to show in its place ("setup needed", or why the server couldn't say).
+   * @param {"financeSheet" | "brainFolder" | "rulesDoc" | "aboutDoc"} name
+   * @param {string} what the file in plain words, for the message
+   */
+  async function privateId(name, what) {
+    const r = await privateFiles();
+    if (r.files?.[name]) return { id: r.files[name] };
+    return { message: r.message || `${what} isn't set up yet: add ${FILE_VARS[name]} in Vercel (Ops lists what's missing under Connections).` };
+  }
+  // A quick link's address: its own url, or a Drive link built from one of the private file ids (null until known).
+  async function launcherUrl(l) {
+    if (l.url) return l.url;
+    if (!l.file) return null;
+    const r = await privateFiles();
+    const id = r.files?.[l.file];
+    if (!id) return null;
+    return l.kind === "folder" ? `https://drive.google.com/drive/folders/${encodeURIComponent(id)}` : `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+  }
+
+  return { init, signIn, signOut, linked, hasSession, readReturn, error: () => lastError, loadBrain, storage, searchContent, readFile, briefings, sheetInfo, sheetTabs, exportXlsx, configured, api, signInText, privateId, launcherUrl };
 })();

@@ -32,6 +32,7 @@
       <ul>
         <li><strong>Google Drive, only files Cortex creates</strong> (<code>drive.file</code>): Cortex saves its own files in the owner's Drive, such as the state of approvals and a log of approved changes. It cannot see or change any other Drive file through this access.</li>
         <li><strong>Google Drive, read-only in the browser</strong> (<code>drive.readonly</code>): when the owner links Drive, the browser reads the owner's notes, morning briefings and budget sheet to show them on the dashboard. The budget numbers stay in the browser and are never sent to the Cortex server. Nothing is changed.</li>
+        <li><strong>The Google account's email address</strong> (<code>openid email</code>): when the owner signs in, Cortex's server checks Google's signed sign-in to confirm it is the owner's account before it reads or changes anything. It then keeps only a signed, 12-hour sign-in cookie in that browser. The email address is not stored or shared.</li>
         <li><strong>Google Calendar events</strong> (<code>calendar.events</code>): used only when the owner approves a proposed change, to add or move that one event. Cortex never deletes events.</li>
       </ul>
     </section>

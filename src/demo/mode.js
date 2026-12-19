@@ -40,8 +40,8 @@ const Demo = (() => {
       { label: "Sweep health check", who: "Muse", day: 6, time: "10:00" },
     ],
   };
-  // No Google client or folder id: the demo never talks to Drive.
-  Object.assign(window.CORTEX_CONFIG, profile, { googleClientId: "", brainFolderId: "", financeSheetId: "" });
+  // No Google client: the demo never talks to Drive or asks the server for file ids.
+  Object.assign(window.CORTEX_CONFIG, profile, { googleClientId: "" });
   document.documentElement.classList.add("is-demo");
 
   // ---------- Banner and "Demo only" message ----------

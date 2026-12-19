@@ -40,5 +40,5 @@ rule; `finances.js` only draws. This page is the map from each figure to its sou
 | Trends | Bill Trends monthly actuals, salary rate history, Net Worth History records | Blank months are gaps, not zeros; the current month is partial | Net worth records are separate points with different scopes |
 | Needs attention | All of the above | Missing amounts or dates, conflicting sources, undated balances, unresolved one-time costs, missing debt payments, price changes and renewals, open questions on Estimate Inputs | Each item links to its tab and row |
 
-Tab links use the Sheets API for tab ids when it is enabled for the Google project, and `financeSheetTabs` in
-`config.js` otherwise. Tab names are in `TAB_NAMES` in `src/finance-sheet.js`.
+Tab links use the Sheets API for tab ids when it is enabled for the Google project; otherwise they open the sheet
+without jumping to the tab. The sheet's id is the `CORTEX_FINANCE_SHEET_ID` setting in Vercel, served by `/api/files`. Tab names are in `TAB_NAMES` in `src/finance-sheet.js`.

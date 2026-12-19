@@ -13,10 +13,24 @@ export const CONNECTIONS = [
     optional: false,
   },
   {
+    id: 'files',
+    label: 'Your Drive files',
+    vars: ['CORTEX_FINANCE_SHEET_ID', 'CORTEX_BRAIN_FOLDER_ID', 'CORTEX_RULES_DOC_ID', 'CORTEX_ABOUT_DOC_ID'],
+    unlocks: 'Finances, the Second Brain on Home, Vault and Ops, and the Second Brain, Rules index and About me quick links. The ids stay out of the public code and go only to a signed-in browser.',
+    optional: false,
+  },
+  {
     id: 'github',
     label: 'GitHub (read-only)',
     vars: ['GITHUB_TOKEN'],
     unlocks: 'Reliable project cards on this page. Without it GitHub allows 60 calls an hour, which the cards can run out of.',
+    optional: false,
+  },
+  {
+    id: 'session',
+    label: 'Google sign-in check (server)',
+    vars: ['ALLOWED_EMAIL', 'SESSION_SECRET', 'GOOGLE_SIGNIN_CLIENT_ID'],
+    unlocks: 'The server checks your Google sign-in before it reads or changes anything, instead of trusting a saved dashboard key. Once it is set and you have signed in, remove DASH_KEY.',
     optional: false,
   },
   {

@@ -33,10 +33,10 @@
     let key = "";
     try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
     let res = null, body = null;
-    try { res = await fetch("/api/ops", { headers: key ? { "x-dash-key": key } : {} }); } catch { /* offline */ }
+    try { res = await Drive.api("/api/ops"); } catch { /* offline */ }
     try { body = await res?.json(); } catch { /* not JSON */ }
     renderOps(!res ? { message: "Couldn't reach GitHub (offline or blocked)." }
-      : res.status === 401 ? { message: key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can read your projects." }
+      : res.status === 401 ? { message: Drive.signInText("read your projects") || (key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can read your projects.") }
       : res.status === 404 ? { message: "The Ops route isn't deployed yet." }
       : !res.ok || !body ? { message: `Projects unavailable: ${body?.error || `error ${res.status}`}.` }
       : { body });
@@ -217,10 +217,10 @@
       let key = "";
       try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
       let res = null, body = null;
-      try { res = await fetch("/api/setup", { headers: key ? { "x-dash-key": key } : {} }); } catch { /* offline */ }
+      try { res = await Drive.api("/api/setup"); } catch { /* offline */ }
       try { body = await res?.json(); } catch { /* not JSON */ }
       message = !res ? "Couldn't reach Cortex (offline or blocked)."
-        : res.status === 401 ? (key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can check its connections.")
+        : res.status === 401 ? (Drive.signInText("check Cortex's connections") || (key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can check its connections."))
         : res.status === 404 ? "The setup route isn't deployed yet."
         : !res.ok || !Array.isArray(body?.connections) ? `Connections unavailable: ${body?.error || `error ${res.status}`}.`
         : "";
@@ -258,10 +258,10 @@
     try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
     const qs = titles.map((t) => `title=${encodeURIComponent(t)}`).join("&");
     let res = null, body = null;
-    try { res = await fetch(`/api/checks?${qs}`, { headers: key ? { "x-dash-key": key } : {} }); } catch { /* offline */ }
+    try { res = await Drive.api(`/api/checks?${qs}`); } catch { /* offline */ }
     try { body = await res?.json(); } catch { /* not JSON */ }
     checks = !res ? { state: "error", message: "Couldn't reach Todoist (offline or blocked)." }
-      : res.status === 401 ? { state: "error", message: key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can read Todoist." }
+      : res.status === 401 ? { state: "error", message: Drive.signInText("read Todoist") || (key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can read Todoist.") }
       : res.status === 404 ? { state: "error", message: "The checks route isn't deployed yet." }
       : !res.ok || !body ? { state: "error", message: `Todoist unavailable: ${body?.error || `error ${res.status}`}.` }
       : { state: "ok", data: body };
@@ -291,8 +291,10 @@
   let finance = { state: "loading" }; // loading | ok { modifiedTime | null } | error { message }
   async function loadFinance() {
     if (Demo.on) { finance = { state: "ok", modifiedTime: (await Demo.data()).finances(new Date()).modifiedTime }; renderChecklist(Brain.state); return; }
-    const id = (CFG.financeSheetId || "").trim();
-    if (!id || !Drive.linked()) { finance = { state: "error", message: id ? "Sign in with Google to check the sheet." : "No finance sheet is set in config.js." }; renderChecklist(Brain.state); return; }
+    if (!Drive.linked()) { finance = { state: "error", message: "Sign in with Google to check the sheet." }; renderChecklist(Brain.state); return; }
+    const file = await Drive.privateId("financeSheet", "The J&M P&L sheet");
+    if (!file.id) { finance = { state: "error", message: file.message }; renderChecklist(Brain.state); return; }
+    const id = file.id;
     try {
       finance = { state: "ok", modifiedTime: (await Drive.sheetInfo(id)).modifiedTime || null };
     } catch (e) {

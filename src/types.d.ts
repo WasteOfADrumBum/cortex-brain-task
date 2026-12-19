@@ -314,7 +314,8 @@ export interface NewsResponse {
 }
 
 // ---------- Config values the demo replaces (config.js) ----------
-export interface Launcher { label: string; code?: string; url: string }
+/** A quick link: `url`, or `file` (one of the private Drive files from /api/files) with `kind` "folder" for a folder. */
+export interface Launcher { label: string; code?: string; url?: string; file?: "financeSheet" | "brainFolder" | "rulesDoc" | "aboutDoc"; kind?: "folder" | "file" }
 export interface Routine { label: string; who: string; day: number; time: string }
 export interface DemoProfile {
   userName: string;

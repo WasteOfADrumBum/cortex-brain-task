@@ -40,9 +40,10 @@ async function load() {
   const from = start < wkStart ? start : wkStart;
   const to = end > addDays(wkStart, 7) ? end : addDays(wkStart, 7);
   if (Demo.on) return loadDemo(today, from, to);
-  const k = getKey(), headers = k ? { 'x-dash-key': k } : {};
+  const k = getKey();
   // A network failure resolves to null so the other route still reports its own result.
-  const get = url => fetch(url, { headers }).catch(() => null);
+  // Drive.api sends the Google session cookie, and the saved key while the server still takes it.
+  const get = url => Drive.api(url).catch(() => null);
   const [tr, cr, rulesError] = await Promise.all([
     get('/api/tasks'),
     get(`/api/calendar?from=${from.toISOString()}&to=${to.toISOString()}`),
@@ -50,11 +51,12 @@ async function load() {
   ]);
   const rulesNote = rulesError ? ` ${rulesError} Sizes and topics are off until it does.` : '';
   if (tr?.status === 401 || cr?.status === 401) {
-    $('keyform').classList.add('on');
+    const signIn = Drive.signInText('load your tasks and calendar');
+    $('keyform').classList.toggle('on', !signIn);
     TASKS = []; EVENTS = []; TASK_META = {};
-    status((k ? 'That dashboard key was not accepted. Check it matches DASH_KEY in Vercel.'
-      : 'Enter your dashboard key to load your tasks and calendar.') + rulesNote, true);
-    CortexHeader.setStatus('warn', 'Key needed');
+    status((signIn || (k ? 'That dashboard key was not accepted. Check it matches DASH_KEY in Vercel.'
+      : 'Enter your dashboard key to load your tasks and calendar.')) + rulesNote, true);
+    CortexHeader.setStatus('warn', signIn ? 'Sign-in needed' : 'Key needed');
     render();
     return;
   }

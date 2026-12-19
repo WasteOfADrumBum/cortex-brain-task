@@ -2,11 +2,11 @@
 // merged PRs and production deploys per week for the last 12 weeks, build success from the newest deploys, and
 // whether each live site answers right now (and how fast). Reads GitHub (production deployments that Vercel reports, pull
 // requests) and the public npm registry on request; stores nothing. Answers are cached for 5 minutes per instance.
-// Env: DASH_KEY (same as /api/tasks). GITHUB_TOKEN is optional but needed in practice: a fine-grained, read-only
+// Env: sign-in (api/_session.js). GITHUB_TOKEN is optional but needed in practice: a fine-grained, read-only
 // token (Metadata, Contents, Deployments, Pull requests) for the listed repos. Without it GitHub allows 60 calls an
 // hour per server address, which a full refresh can use up.
 import { readFileSync } from 'node:fs';
-import { keyMatches } from './_key.js';
+import { authorize } from './_session.js';
 import { deployState, firstLine, weeks, totals, slug, buildRate } from '../src/ops-lib.js';
 
 /** @typedef {import('../src/types').OpsProject} OpsProject */
@@ -130,10 +130,8 @@ export async function build(list, now) {
 }
 
 export async function GET(/** @type {Request} */ request) {
-  if (!process.env.DASH_KEY) return json({ error: 'DASH_KEY is not set in Vercel' }, 500);
-  if (!keyMatches(request.headers.get('x-dash-key'), process.env.DASH_KEY)) {
-    return json({ error: 'Missing or wrong dashboard key' }, 401);
-  }
+  const denied = authorize(request);
+  if (denied) return denied;
   if (cache && Date.now() - cache.at < CACHE_MS) return json(cache.body);
   /** @type {{ projects: OpsConfigProject[] }} */
   const config = JSON.parse(readFileSync(new URL('../config/ops.json', import.meta.url), 'utf8'));

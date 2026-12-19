@@ -121,13 +121,14 @@
     try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
     let res;
     try {
-      res = await fetch("/api/tasks", { headers: key ? { "x-dash-key": key } : {} });
+      res = await Drive.api("/api/tasks");
     } catch {
       show({ message: "Couldn't reach Todoist (offline or blocked)." });
       return;
     }
     if (res.status === 401) {
-      show({ needKey: key ? "rejected" : "missing" });
+      const signIn = Drive.signInText("see your top tasks");
+      show(signIn ? { message: signIn } : { needKey: key ? "rejected" : "missing" });
       return;
     }
     let body = null;
@@ -145,13 +146,11 @@
   // ---------- Ops health (desktop Home): the Ops tab's route and the same dashboard key ----------
   async function loadOps() {
     if (Demo.on) { HomeDesk.ops({ body: (await Demo.data()).ops(new Date()) }); return; }
-    let key = "";
-    try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
     let res = null, body = null;
-    try { res = await fetch("/api/ops", { headers: key ? { "x-dash-key": key } : {} }); } catch { /* offline */ }
+    try { res = await Drive.api("/api/ops"); } catch { /* offline */ }
     try { body = await res?.json(); } catch { /* not JSON */ }
     HomeDesk.ops(!res ? { message: "Couldn't reach GitHub (offline or blocked)." }
-      : res.status === 401 ? { message: "Enter your dashboard key in Top 3 to see your projects." }
+      : res.status === 401 ? { message: Drive.signInText("see your projects") || "Enter your dashboard key in Top 3 to see your projects." }
       : res.status === 404 ? { message: "The Ops route isn't deployed yet." }
       : !res.ok || !body ? { message: `Projects unavailable: ${body?.error || `error ${res.status}`}.` }
       : { body });
@@ -174,13 +173,11 @@
   // ---------- Headlines (desktop Home): the News tab's route, newest 3 from Home's groups ----------
   async function loadNews() {
     if (Demo.on) { HomeDesk.news({ body: (await Demo.data()).news(new Date()) }); return; }
-    let key = "";
-    try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
     let res = null, body = null;
-    try { res = await fetch("/api/news", { headers: key ? { "x-dash-key": key } : {} }); } catch { /* offline */ }
+    try { res = await Drive.api("/api/news"); } catch { /* offline */ }
     try { body = await res?.json(); } catch { /* not JSON */ }
     HomeDesk.news(!res ? { message: "Couldn't reach the news feeds." }
-      : res.status === 401 ? { message: "Enter your dashboard key in Top 3 to see headlines." }
+      : res.status === 401 ? { message: Drive.signInText("see headlines") || "Enter your dashboard key in Top 3 to see headlines." }
       : !res.ok || !body ? { message: `Headlines unavailable: ${body?.error || `error ${res.status}`}.` }
       : { body });
   }
@@ -194,11 +191,13 @@
     try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
     let res;
     try {
-      res = await fetch(`/api/calendar?from=${day.toISOString()}&to=${to.toISOString()}`, { headers: key ? { "x-dash-key": key } : {} });
+      res = await Drive.api(`/api/calendar?from=${day.toISOString()}&to=${to.toISOString()}`);
     } catch {
       scheduleMessage("Couldn't reach the calendar (offline or blocked).");
       return;
     }
+    const signIn = res.status === 401 && Drive.signInText("see today's events");
+    if (signIn) { scheduleMessage(signIn); return; }
     if (res.status === 401) {
       // The phone Home has no key form, so it still points at the Planner; the desktop form is under Top 3.
       scheduleMessage(
@@ -283,7 +282,9 @@
     for (const l of CFG.launchers) {
       const li = document.createElement("li");
       const a = document.createElement("a");
-      a.href = l.url;
+      // A link to one of the private Drive files stays hidden until /api/files gives its id.
+      if (l.url) a.href = l.url;
+      else { li.hidden = true; Drive.launcherUrl(l).then((url) => { if (url) { a.href = url; li.hidden = false; } }); }
       a.target = "_blank";
       a.rel = "noopener";
       a.innerHTML = '<span class="launch-code" aria-hidden="true"></span><span class="launch-label"></span><span class="visually-hidden"> (opens in a new tab)</span>';
