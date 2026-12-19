@@ -9,6 +9,7 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 - **Ops trends**: live deploys per week (12 weeks, with a table view), build success from each project's newest 15 deploys, pull requests merged per project, and whether each live site answers right now and how fast. Every bar has its number written beside it.
 - **Ops card previews**: a screenshot of each live site at the top of its card (`/api/preview`, Microlink's free tier, cached a day on Vercel's CDN), with the project logo in the corner; a logo full size when there is no site. Drop `<project>.png` into `assets/projects/` to replace a placeholder. Each card now has **Open site**, **GitHub repo** and **Pull requests** buttons.
 - **News summaries and pictures**: each headline has a summary of one paragraph or less and a small square picture on the left, from the feed or, when the feed has none, the article page's own preview tags; a tile with the source's initials stands in when there is no picture.
+- **Secret scan in CI**: a gitleaks job scans the whole git history on every pull request and push to main, with the binary pinned by version and checked against its sha256. The CI gate now waits for it.
 
 - **Connections panel** on the Ops tab: which server connections are set up (Todoist and Calendar, GitHub, Google, finance automation), what each one unlocks, and the Vercel variable names still missing. `/api/setup` reports names and true/false only, never values.
 
@@ -22,6 +23,10 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 
 - **Sign-in goes to Google and back in the same tab** instead of a popup. Google's popup could finish without handing the sign-in back, which left Cortex on the sign-in screen with no message. The Google client now needs the site URL (with a trailing slash) under Authorized redirect URIs. Any sign-in failure now says why on the sign-in screen.
 - "Not set up yet" messages in Finances and approvals now name only the Google variables that are actually missing and point to the Connections panel.
+
+### Removed
+
+- **`/api/finance` and `/api/ingest/finance`**, with their Drive save code (`api/_finance-store.js`), the JSON month schema (`src/finance-lib.js`) and the `CORTEX_INGEST_TOKEN` setting. No page has called them since Finances started reading the sheet directly, and they still deployed with Drive write access. Months already saved in Drive under `/Cortex/finance/` are left where they are.
 
 ## [2.0.0] - unreleased
 
