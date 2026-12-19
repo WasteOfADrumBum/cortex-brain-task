@@ -93,7 +93,7 @@ Google's iCal feed can lag your live calendar by minutes to a few hours.
 | `api/approvals.js` | Approvals: GET which proposals were decided, POST approve, reject or undo (needs `DASH_KEY`, `TODOIST_TOKEN` and the Google variables). The decision logic is `api/_approvals-run.js`; Todoist and Calendar calls are `api/_todoist.js` and `api/_gcal.js`; state and audit log are `api/_approvals-store.js` |
 | `api/checks.js` | Ops checklist health checks: the newest completion of "Brain sweep ran" and "Muse check ran" in the last 7 days, from Todoist's activity log (needs `DASH_KEY`) |
 | `api/calendar.js` | Google Calendar events from iCal feeds (needs `DASH_KEY`); also used by Home's schedule |
-| `vercel.json` | Clean URLs for the tabs, `/demo` routes and their noindex header |
+| `vercel.json` | Clean URLs for the tabs, `/demo` routes and their noindex header, and the security headers: the Content-Security-Policy allows scripts only from Cortex itself (`script-src 'self'`), so keep every script in its own file (no inline `<script>` or `onclick`) |
 | `.env.example` | The three planner settings to set in Vercel |
 
 ## Setup
