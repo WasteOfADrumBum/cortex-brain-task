@@ -18,7 +18,7 @@ Six tabs in the shared top bar, one clean URL each (`vercel.json` turns on `clea
 
 Every Home panel has a plain heading and ends with a link to the place that has the detail. Each source fails on its own: a broken weather or calendar feed shows a message in its own panel.
 
-**Signed out**, Home, Finances, News, Vault and Ops show only a sign-in screen: no panels and no sample data. The Planner keeps its own dashboard key and shows nothing until the key and its routes work.
+**Signed out**, Home, Finances, News, Vault and Ops show only a sign-in screen: no panels and no sample data. The Planner shows nothing until its routes answer: with the server's sign-in check on, after you sign in with Google (top bar); before that, with the older dashboard key.
 
 ## Demo (`/demo`)
 
@@ -46,10 +46,10 @@ Tasks labeled `@system` (automated, like "Brain sweep ran") are left out of ever
 Set these in Vercel (Project → Settings → Environment Variables); `.env.example` explains each one. The **Connections** panel on the Ops tab shows which are set and what each one unlocks (it reports names only, never values):
 
 - `TODOIST_TOKEN`: Todoist → Settings → Integrations → Developer → API token
+- `ALLOWED_EMAIL`, `SESSION_SECRET`, `GOOGLE_SIGNIN_CLIENT_ID` (the server's sign-in check): your Google address, a random string of at least 32 characters (`openssl rand -hex 32`) and the same client ID as `googleClientId` in `config.js`. With all three set, signing in with Google also signs you in to Cortex's server: it checks Google's signed ID token (key, issuer, client, expiry, a verified email that is `ALLOWED_EMAIL`) and sets a 12-hour HttpOnly, Secure, SameSite=Strict cookie that every `/api` route checks. From then on the dashboard key is refused unless `ALLOW_DASH_KEY=1` is also set. To move over without a gap: set the three plus `ALLOW_DASH_KEY=1`, redeploy, sign in again on each device, check the Planner and approvals work, then delete `ALLOW_DASH_KEY` and `DASH_KEY`. Changing `SESSION_SECRET` signs every browser out.
 - `GCAL_ICS_URLS`: each Google Calendar's "Secret address in iCal format", comma-separated. Anyone with one of these URLs can read that calendar.
 - `DASH_KEY`: any long random string. The planner asks for it once per device and remembers it there.
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` (for Finances and approvals): an OAuth "Web application" client and a refresh token with two scopes: `drive.file`, so Cortex can see and change only the files it creates, and `calendar.events`, used only when you approve a Calendar proposal. Enable the **Google Calendar API** in the same Google Cloud project. Make the token once, either with `node scripts/get-refresh-token.mjs` on your computer (add `http://localhost:53682` as a redirect URI), or in the [OAuth Playground](https://developers.google.com/oauthplayground) with "Use your own OAuth credentials" ticked and the scopes `https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events` (add `https://developers.google.com/oauthplayground` as a redirect URI). A token made earlier with only `drive.file` still saves finances, but approving a Calendar proposal answers 403 until you make a new one.
-- `CORTEX_INGEST_TOKEN` (optional, for automation): a long random string for `/api/ingest/finance`. The paste import doesn't need it.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` (for approvals): an OAuth "Web application" client and a refresh token with two scopes: `drive.file`, so Cortex can see and change only the files it creates, and `calendar.events`, used only when you approve a Calendar proposal. Enable the **Google Calendar API** in the same Google Cloud project. Make the token once, either with `node scripts/get-refresh-token.mjs` on your computer (add `http://localhost:53682` as a redirect URI), or in the [OAuth Playground](https://developers.google.com/oauthplayground) with "Use your own OAuth credentials" ticked and the scopes `https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events` (add `https://developers.google.com/oauthplayground` as a redirect URI). A token made earlier with only `drive.file` still reads approvals state, but approving a Calendar proposal answers 403 until you make a new one.
 - `GITHUB_TOKEN` (for Ops): a fine-grained, read-only GitHub token limited to the repos in `config/ops.json`, with Metadata, Contents, Deployments and Pull requests set to read. Without it GitHub allows 60 calls an hour, which Ops can use up.
 
 Google's iCal feed can lag your live calendar by minutes to a few hours.
@@ -84,16 +84,15 @@ Google's iCal feed can lag your live calendar by minutes to a few hours.
 | `drive.js` | Read-only Google Drive access |
 | `weather.js` | Weather from Open-Meteo |
 | `api/tasks.js` | Todoist tasks, labels, projects and sections for the Planner and Home (needs `DASH_KEY`) |
+| `api/session.js`, `api/_session.js` | Server sign-in: GET whether it is set up, POST Google's ID token for a 12-hour session cookie, DELETE to sign out; `authorize()` is the check every `/api` route runs first (the session, or `DASH_KEY` until sign-in is set up or while `ALLOW_DASH_KEY=1`) |
 | `api/ops.js` | Ops project cards, totals and 12-week chart from GitHub (production deployments Vercel reports, pull requests) and npm; cached 5 minutes (needs `DASH_KEY`; `GITHUB_TOKEN` recommended) |
 | `api/news.js` | News headlines from `config/news-feeds.json` (RSS and Atom parsed by `src/news-lib.js`), cached 30 minutes (needs `DASH_KEY`). `npm run check:feeds` lists which feeds work; CI runs it for information only |
-| `api/finance.js` | Older JSON finance months in Drive (GET a year, POST a month); the Finances tab no longer uses it |
 | `api/preview.js` | A cached screenshot of a listed project's live site for its Ops card (Microlink free tier, no key) |
-| `api/ingest/finance.js` | Finance ingest for automation: POST one month with `Authorization: Bearer <CORTEX_INGEST_TOKEN>`; 422 names a bad field, 20 calls an hour |
-| `api/_drive.js`, `api/_finance-store.js` | Drive access with the `drive.file` scope; months saved as `/Cortex/finance/YYYY-MM.json` with the replaced copy as `.prev.json`, and a counts-only log in `/Cortex/logs/` |
+| `api/_drive.js` | Server Drive access with the `drive.file` scope, for the approvals state and audit log in `/Cortex/` |
 | `api/approvals.js` | Approvals: GET which proposals were decided, POST approve, reject or undo (needs `DASH_KEY`, `TODOIST_TOKEN` and the Google variables). The decision logic is `api/_approvals-run.js`; Todoist and Calendar calls are `api/_todoist.js` and `api/_gcal.js`; state and audit log are `api/_approvals-store.js` |
 | `api/checks.js` | Ops checklist health checks: the newest completion of "Brain sweep ran" and "Muse check ran" in the last 7 days, from Todoist's activity log (needs `DASH_KEY`) |
 | `api/calendar.js` | Google Calendar events from iCal feeds (needs `DASH_KEY`); also used by Home's schedule |
-| `vercel.json` | Clean URLs for the tabs, `/demo` routes and their noindex header |
+| `vercel.json` | Clean URLs for the tabs, `/demo` routes and their noindex header, and the security headers: the Content-Security-Policy allows scripts only from Cortex itself (`script-src 'self'`), so keep every script in its own file (no inline `<script>` or `onclick`) |
 | `.env.example` | The three planner settings to set in Vercel |
 
 ## Setup

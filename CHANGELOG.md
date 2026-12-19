@@ -10,17 +10,26 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 - **Ops trends**: live deploys per week (12 weeks, with a table view), build success from each project's newest 15 deploys, pull requests merged per project, and whether each live site answers right now and how fast. Every bar has its number written beside it.
 - **Ops card previews**: a screenshot of each live site at the top of its card (`/api/preview`, Microlink's free tier, cached a day on Vercel's CDN), with the project logo in the corner; a logo full size when there is no site. Drop `<project>.png` into `assets/projects/` to replace a placeholder. Each card now has **Open site**, **GitHub repo** and **Pull requests** buttons.
 - **News summaries and pictures**: each headline has a summary of one paragraph or less and a small square picture on the left, from the feed or, when the feed has none, the article page's own preview tags; a tile with the source's initials stands in when there is no picture.
+- **Secret scan in CI**: a gitleaks job scans the whole git history on every pull request and push to main, with the binary pinned by version and checked against its sha256. The CI gate now waits for it.
 
 - **Connections panel** on the Ops tab: which server connections are set up (Todoist and Calendar, GitHub, Google, finance automation), what each one unlocks, and the Vercel variable names still missing. `/api/setup` reports names and true/false only, never values.
 
 ### Changed
 
+- **Scripts locked to Cortex's own files**: the Content-Security-Policy now sends `script-src 'self'` on every page, so the browser runs only Cortex's own script files (no inline code, no other site's scripts). Google sign-in still works because it is a full-page redirect, not a Google script. CI's axe run loads every `/demo` tab under the same policy and fails on anything it blocks.
+
 - **Finances rebuilt to read the sheet honestly** ([docs/finances.md](docs/finances.md)): an overview of take-home, commitments, **unallocated in recorded plan** (renamed from "left over", with what's missing listed) and emergency coverage; a Needs attention panel that links each gap or conflict to its tab and row; paydays (predicted from the dated paystub) and due dates for the next 31 days, with undated items listed; the monthly plan as recorded and with the sheet's own estimates, against 50/30/20 as a reference; savings in separate buckets (bills reserve, emergency, other, children's, retirement) with runway only when it can be worked out; debt with balance types and missing fields; trends from dated records with gaps left empty. Every figure says whether it is recorded, an estimate, confirmed or unknown. Parent-paid bills, the spending allowance, card repayments and payroll 401(k) are no longer double counted or mixed in. Easier to read: plainer font, bigger text, details folded away. Home's Money panel uses the same rules and no longer shows a green tick for an incomplete plan.
 
 - **Finances reads the J&M P&L Google Sheet directly** (`financeSheetId` in `config.js`), in the browser with the existing read-only Google sign-in: each month (take-home, out, left over), bills and debt payments due in the next 14 days, the 50/30/20 split against its targets, bills by section, debt, and savings against the safety net. The paste-the-JSON dialog is gone; numbers never reach the Cortex server. Home's Money panel and the Ops checklist read the same sheet. `/api/finance` and `/api/ingest/finance` are unchanged but no longer used by the pages.
 
+- **The server checks who you are before any read or change.** Signing in with Google now also sends Google's ID token to the new `/api/session`, which verifies it on the server (Google's signature, issuer, this app's client ID, expiry, and a verified email that is `ALLOWED_EMAIL`) and sets a 12-hour HttpOnly, Secure, SameSite=Strict session cookie. Every `/api` route accepts that cookie. The old dashboard key keeps working until `ALLOWED_EMAIL`, `SESSION_SECRET` and `GOOGLE_SIGNIN_CLIENT_ID` are set, and after that only while `ALLOW_DASH_KEY=1`. Signing out ends the server session too. Built on Node's own crypto; no new dependency.
+
 - **Sign-in goes to Google and back in the same tab** instead of a popup. Google's popup could finish without handing the sign-in back, which left Cortex on the sign-in screen with no message. The Google client now needs the site URL (with a trailing slash) under Authorized redirect URIs. Any sign-in failure now says why on the sign-in screen.
 - "Not set up yet" messages in Finances and approvals now name only the Google variables that are actually missing and point to the Connections panel.
+
+### Removed
+
+- **`/api/finance` and `/api/ingest/finance`**, with their Drive save code (`api/_finance-store.js`), the JSON month schema (`src/finance-lib.js`) and the `CORTEX_INGEST_TOKEN` setting. No page has called them since Finances started reading the sheet directly, and they still deployed with Drive write access. Months already saved in Drive under `/Cortex/finance/` are left where they are.
 
 ## [2.0.0] - unreleased
 

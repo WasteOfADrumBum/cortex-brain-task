@@ -13,10 +13,10 @@
     let key = "";
     try { key = localStorage.getItem("dashKey") || ""; } catch { /* storage blocked */ }
     let res = null, body = null;
-    try { res = await fetch("/api/news", { headers: key ? { "x-dash-key": key } : {} }); } catch { /* offline */ }
+    try { res = await Drive.api("/api/news"); } catch { /* offline */ }
     try { body = await res?.json(); } catch { /* not JSON */ }
     const msg = !res ? "Couldn't reach the news feeds (offline or blocked)."
-      : res.status === 401 ? (key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can load the news.")
+      : res.status === 401 ? (Drive.signInText("load the news") || (key ? "Your dashboard key wasn't accepted. Open the Planner to enter it again." : "Open the Planner once and enter your dashboard key so Cortex can load the news."))
       : res.status === 404 ? "The news route isn't deployed yet."
       : !res.ok || !body ? `News unavailable: ${body?.error || `error ${res.status}`}.` : "";
     if (msg) { $("news-status").textContent = msg; $("news-sections").innerHTML = ""; $("news-filters").innerHTML = ""; return; }

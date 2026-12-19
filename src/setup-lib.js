@@ -20,27 +20,28 @@ export const CONNECTIONS = [
     optional: false,
   },
   {
+    id: 'session',
+    label: 'Google sign-in check (server)',
+    vars: ['ALLOWED_EMAIL', 'SESSION_SECRET', 'GOOGLE_SIGNIN_CLIENT_ID'],
+    unlocks: 'The server checks your Google sign-in before it reads or changes anything, instead of trusting a saved dashboard key. Once it is set and you have signed in, remove DASH_KEY.',
+    optional: false,
+  },
+  {
     id: 'google',
     label: 'Google Drive and Calendar (server)',
     vars: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN'],
     unlocks: 'Approving briefing proposals and the audit log. Finances reads your budget sheet in the browser and does not need this.',
     optional: false,
   },
-  {
-    id: 'ingest',
-    label: 'Finance automation',
-    vars: ['CORTEX_INGEST_TOKEN'],
-    unlocks: 'Only for the older monthly finance JSON import. Finances now reads your budget sheet directly.',
-    optional: true,
-  },
 ];
 
 /**
  * @param {Record<string, string | undefined>} env
+ * @param {typeof CONNECTIONS} [list] the connections to report (all of them unless a test passes its own)
  * @returns {Connection[]}
  */
-export function connections(env) {
-  return CONNECTIONS.map((c) => {
+export function connections(env, list = CONNECTIONS) {
+  return list.map((c) => {
     const missing = c.vars.filter((v) => !String(env[v] ?? '').trim());
     return { id: c.id, label: c.label, unlocks: c.unlocks, optional: c.optional, ready: missing.length === 0, missing };
   });

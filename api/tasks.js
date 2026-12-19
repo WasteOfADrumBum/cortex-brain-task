@@ -1,10 +1,10 @@
 // GET /api/tasks  -> { tasks: [{ id, content, priority, due, duration, labels, projectId, sectionId, url }],
 //                      labels: [name] | null, projects: [{ id, name }] | null, sections: [{ id, name, projectId }] | null, warnings: [text] }
 // Works as a Vercel function (api/tasks.js) or a Next.js App Router route (app/api/tasks/route.js).
-// Env: TODOIST_TOKEN (Todoist > Settings > Integrations > Developer), DASH_KEY (any long random string)
+// Env: TODOIST_TOKEN (Todoist > Settings > Integrations > Developer), plus sign-in (api/_session.js)
 // Labels, projects and sections are extras: if one of them fails it comes back as null with a warning, and tasks still load.
 
-import { keyMatches } from './_key.js';
+import { authorize } from './_session.js';
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -35,10 +35,8 @@ async function readAll(path) {
 }
 
 export async function GET(request) {
-  if (!process.env.DASH_KEY) return json({ error: 'DASH_KEY is not set in Vercel' }, 500);
-  if (!keyMatches(request.headers.get('x-dash-key'), process.env.DASH_KEY)) {
-    return json({ error: 'Missing or wrong dashboard key' }, 401);
-  }
+  const denied = authorize(request);
+  if (denied) return denied;
   if (!process.env.TODOIST_TOKEN) return json({ error: 'TODOIST_TOKEN is not set in Vercel' }, 500);
   const [t, l, p, s] = await Promise.all(['tasks', 'labels', 'projects', 'sections'].map(readAll));
   if (t.error) return json({ error: t.error }, 502);
