@@ -26,21 +26,15 @@ export const CONNECTIONS = [
     unlocks: 'Approving briefing proposals and the audit log. Finances reads your budget sheet in the browser and does not need this.',
     optional: false,
   },
-  {
-    id: 'ingest',
-    label: 'Finance automation',
-    vars: ['CORTEX_INGEST_TOKEN'],
-    unlocks: 'Only for the older monthly finance JSON import. Finances now reads your budget sheet directly.',
-    optional: true,
-  },
 ];
 
 /**
  * @param {Record<string, string | undefined>} env
+ * @param {typeof CONNECTIONS} [list] the connections to report (all of them unless a test passes its own)
  * @returns {Connection[]}
  */
-export function connections(env) {
-  return CONNECTIONS.map((c) => {
+export function connections(env, list = CONNECTIONS) {
+  return list.map((c) => {
     const missing = c.vars.filter((v) => !String(env[v] ?? '').trim());
     return { id: c.id, label: c.label, unlocks: c.unlocks, optional: c.optional, ready: missing.length === 0, missing };
   });
