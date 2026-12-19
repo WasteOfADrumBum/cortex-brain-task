@@ -15,7 +15,6 @@ Done in 2.0: spec phases 3 (Ops project cards), 4 (Finances), the News part of 5
 
 ## Open questions for Joshua (needed before the matching item)
 
-- Can the ChatGPT Finances task email its results, so a Claude routine can pick up the JSON? (Finances)
 - One-line meanings of digest, profile and retired notes for the Vault legend. (Vault)
 - News sources for Enterprise AI and Small Business & SaaS. (News)
 - Briefing time and days; weekdays at 6:30 AM is the assumption and what `docs/briefing-routine.md` uses. (Assistant)
@@ -25,3 +24,7 @@ Done in 2.0: spec phases 3 (Ops project cards), 4 (Finances), the News part of 5
 
 - Done 2026-11-11: the `/api` functions compare the dashboard key in constant time (`api/_key.js`).
 - Done 2026-11-11: CI runs axe on every `/demo` tab at desktop and phone width (`npm run check:a11y`).
+
+## Closed questions
+
+- Closed 2026-12-19: whether the ChatGPT Finances task could email its results for a Claude routine to pick up. Not needed: Finances reads the J&M P&L sheet directly, and the JSON import routes are no longer used (removed in #58).
