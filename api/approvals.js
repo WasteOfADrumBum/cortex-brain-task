@@ -5,8 +5,8 @@
 //   (src/approvals-lib.js), re-reads the task or event and refuses with 409 "Stale, review again" when it changed,
 //   then runs it with the server-side tokens, stores the decision and writes the audit line (api/_approvals-run.js).
 //   Undo works for 10 seconds after an approved reschedule or move. At most 60 decisions an hour.
-// Env: DASH_KEY, TODOIST_TOKEN, and the Google variables in api/_drive.js (with the calendar.events scope).
-import { keyMatches } from './_key.js';
+// Env: sign-in (api/_session.js), TODOIST_TOKEN, and the Google variables in api/_drive.js (with the calendar.events scope).
+import { authorize } from './_session.js';
 import { allow } from './_rate.js';
 import { json, readBody } from './_http.js';
 import { driveConfigured, driveNotSetUp } from './_drive.js';
@@ -17,11 +17,8 @@ import * as todoist from './_todoist.js';
 import * as calendar from './_gcal.js';
 
 
-function denied(/** @type {Request} */ request) {
-  if (!process.env.DASH_KEY) return json({ error: 'DASH_KEY is not set in Vercel' }, 500);
-  if (!keyMatches(request.headers.get('x-dash-key'), process.env.DASH_KEY)) return json({ error: 'Missing or wrong dashboard key' }, 401);
-  return null;
-}
+// The Google session cookie (api/_session.js), or the dashboard key while that is still allowed.
+const denied = (/** @type {Request} */ request) => authorize(request);
 
 export async function GET(/** @type {Request} */ request) {
   const no = denied(request);

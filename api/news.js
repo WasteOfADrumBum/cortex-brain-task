@@ -2,9 +2,9 @@
 // config/news-feeds.json, newest first, at most `perCategory` per category, duplicates removed. A feed that
 // fails is skipped and named in `failed`. Each headline has a short summary and a picture from the feed, or else from
 // the article page's own preview tags. No API keys and no storage; answers are cached 30 minutes per instance.
-// Env: DASH_KEY (same as /api/tasks).
+// Env: sign-in (api/_session.js).
 import { readFileSync } from 'node:fs';
-import { keyMatches } from './_key.js';
+import { authorize } from './_session.js';
 import { parseFeed, merge, pageMeta } from '../src/news-lib.js';
 
 /** @typedef {import('../src/types').NewsResponse} NewsResponse */
@@ -93,8 +93,8 @@ export async function build(config) {
 }
 
 export async function GET(/** @type {Request} */ request) {
-  if (!process.env.DASH_KEY) return json({ error: 'DASH_KEY is not set in Vercel' }, 500);
-  if (!keyMatches(request.headers.get('x-dash-key'), process.env.DASH_KEY)) return json({ error: 'Missing or wrong dashboard key' }, 401);
+  const denied = authorize(request);
+  if (denied) return denied;
   if (cache && Date.now() - cache.at < CACHE_MS) return json(cache.body);
   const config = JSON.parse(readFileSync(new URL('../config/news-feeds.json', import.meta.url), 'utf8'));
   const body = await build(config);

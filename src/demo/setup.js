@@ -7,5 +7,6 @@ export function setup() {
   return connections({
     TODOIST_TOKEN: "demo", GCAL_ICS_URLS: "demo", GITHUB_TOKEN: "demo",
     GOOGLE_CLIENT_ID: "demo", GOOGLE_CLIENT_SECRET: "demo", GOOGLE_REFRESH_TOKEN: "demo",
+    ALLOWED_EMAIL: "demo", SESSION_SECRET: "demo", GOOGLE_SIGNIN_CLIENT_ID: "demo",
   });
 }

@@ -1,11 +1,11 @@
 // GET /api/calendar?from=ISO&to=ISO -> { events: [{ title, start, end, allDay, calendar }], failed: [feed numbers], errors: [messages] }
 // Reads Google Calendar "secret address in iCal format" feeds. No Google Cloud project, no token refresh.
-// Env: GCAL_ICS_URLS (comma-separated secret iCal URLs), DASH_KEY
+// Env: GCAL_ICS_URLS (comma-separated secret iCal URLs), plus sign-in (api/_session.js)
 // Dependency: npm i ical-expander
 
 import IcalExpander from 'ical-expander';
 
-import { keyMatches } from './_key.js';
+import { authorize } from './_session.js';
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -22,10 +22,8 @@ const norm = (summary, s, e, calendar) => ({
 });
 
 export async function GET(request) {
-  if (!process.env.DASH_KEY) return json({ error: 'DASH_KEY is not set in Vercel' }, 500);
-  if (!keyMatches(request.headers.get('x-dash-key'), process.env.DASH_KEY)) {
-    return json({ error: 'Missing or wrong dashboard key' }, 401);
-  }
+  const denied = authorize(request);
+  if (denied) return denied;
   const params = new URL(request.url).searchParams;
   const from = new Date(params.get('from') || Date.now());
   const to = new Date(params.get('to') || Date.now() + 42 * 864e5);
