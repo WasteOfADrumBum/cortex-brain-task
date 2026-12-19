@@ -233,8 +233,11 @@ const Brain = (() => {
 
   async function sync() {
     try {
+      // The folder id comes from /api/files (it is not in the public config.js); without it, say what to set up.
+      const root = await Drive.privateId("brainFolder", "The Second Brain folder");
+      if (!root.id) throw new Error(root.message);
       const [{ files, folders }, storage] = await Promise.all([
-        Drive.loadBrain(CFG.brainFolderId),
+        Drive.loadBrain(root.id),
         wantStorage ? Drive.storage().catch(() => null) : null, // storage is a nice-to-have; never fail the sync over it
       ]);
       state.storage = storage;

@@ -291,8 +291,10 @@
   let finance = { state: "loading" }; // loading | ok { modifiedTime | null } | error { message }
   async function loadFinance() {
     if (Demo.on) { finance = { state: "ok", modifiedTime: (await Demo.data()).finances(new Date()).modifiedTime }; renderChecklist(Brain.state); return; }
-    const id = (CFG.financeSheetId || "").trim();
-    if (!id || !Drive.linked()) { finance = { state: "error", message: id ? "Sign in with Google to check the sheet." : "No finance sheet is set in config.js." }; renderChecklist(Brain.state); return; }
+    if (!Drive.linked()) { finance = { state: "error", message: "Sign in with Google to check the sheet." }; renderChecklist(Brain.state); return; }
+    const file = await Drive.privateId("financeSheet", "The J&M P&L sheet");
+    if (!file.id) { finance = { state: "error", message: file.message }; renderChecklist(Brain.state); return; }
+    const id = file.id;
     try {
       finance = { state: "ok", modifiedTime: (await Drive.sheetInfo(id)).modifiedTime || null };
     } catch (e) {

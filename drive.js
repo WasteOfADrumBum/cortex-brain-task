@@ -352,5 +352,42 @@ const Drive = (() => {
     return request(`${API}/files/${encodeURIComponent(id)}/export?mimeType=${encodeURIComponent(mime)}`, "bytes");
   }
 
-  return { init, signIn, signOut, linked, hasSession, readReturn, error: () => lastError, loadBrain, storage, searchContent, readFile, briefings, sheetInfo, sheetTabs, exportXlsx, configured, api, signInText };
+  // ---------- The owner's own Drive file ids, from GET /api/files (kept out of the public config.js) ----------
+  const FILE_VARS = { financeSheet: "CORTEX_FINANCE_SHEET_ID", brainFolder: "CORTEX_BRAIN_FOLDER_ID", rulesDoc: "CORTEX_RULES_DOC_ID", aboutDoc: "CORTEX_ABOUT_DOC_ID" };
+  let filesPending = null;
+  // { files } (null for each one not set up) or { message } when the server can't be asked. One request per page;
+  // a failed one is tried again next time.
+  function privateFiles() {
+    return (filesPending ||= (async () => {
+      let res = null, body = null;
+      try { res = await api("/api/files"); } catch { /* offline */ }
+      try { body = await res?.json(); } catch { /* not JSON */ }
+      if (!res?.ok) filesPending = null;
+      if (body?.files) return { files: body.files };
+      if (!res) return { message: "Cortex's server couldn't be reached to find your Drive files." };
+      if (res.status === 401) return { message: signInText("open your Drive files") || "Enter your dashboard key on the Planner so Cortex can find your Drive files." };
+      return { message: body?.error ? `${body.error}.` : `Cortex couldn't look up your Drive files (error ${res.status}).` };
+    })());
+  }
+  /**
+   * One file's id, or a message to show in its place ("setup needed", or why the server couldn't say).
+   * @param {"financeSheet" | "brainFolder" | "rulesDoc" | "aboutDoc"} name
+   * @param {string} what the file in plain words, for the message
+   */
+  async function privateId(name, what) {
+    const r = await privateFiles();
+    if (r.files?.[name]) return { id: r.files[name] };
+    return { message: r.message || `${what} isn't set up yet: add ${FILE_VARS[name]} in Vercel (Ops lists what's missing under Connections).` };
+  }
+  // A quick link's address: its own url, or a Drive link built from one of the private file ids (null until known).
+  async function launcherUrl(l) {
+    if (l.url) return l.url;
+    if (!l.file) return null;
+    const r = await privateFiles();
+    const id = r.files?.[l.file];
+    if (!id) return null;
+    return l.kind === "folder" ? `https://drive.google.com/drive/folders/${encodeURIComponent(id)}` : `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+  }
+
+  return { init, signIn, signOut, linked, hasSession, readReturn, error: () => lastError, loadBrain, storage, searchContent, readFile, briefings, sheetInfo, sheetTabs, exportXlsx, configured, api, signInText, privateId, launcherUrl };
 })();

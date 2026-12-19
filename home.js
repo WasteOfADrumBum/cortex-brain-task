@@ -282,7 +282,9 @@
     for (const l of CFG.launchers) {
       const li = document.createElement("li");
       const a = document.createElement("a");
-      a.href = l.url;
+      // A link to one of the private Drive files stays hidden until /api/files gives its id.
+      if (l.url) a.href = l.url;
+      else { li.hidden = true; Drive.launcherUrl(l).then((url) => { if (url) { a.href = url; li.hidden = false; } }); }
       a.target = "_blank";
       a.rel = "noopener";
       a.innerHTML = '<span class="launch-code" aria-hidden="true"></span><span class="launch-label"></span><span class="visually-hidden"> (opens in a new tab)</span>';
