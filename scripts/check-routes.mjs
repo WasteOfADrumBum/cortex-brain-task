@@ -2,7 +2,7 @@
 // routes must carry noindex. Usage: npm run check:routes -- https://<deployment>   Exits 1 on any failure.
 const base = process.argv[2]?.replace(/\/$/, "");
 if (!base) { console.error("Usage: npm run check:routes -- <base url>"); process.exit(2); }
-const TABS = ["planner", "finances", "news", "vault", "ops"];
+const TABS = ["planner", "finances", "news", "vault", "ops", "settings"];
 const paths = ["/", ...TABS.map((t) => `/${t}`), "/demo", ...TABS.map((t) => `/demo/${t}`)];
 let failed = 0;
 for (const p of paths) {
