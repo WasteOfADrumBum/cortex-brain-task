@@ -1128,15 +1128,16 @@ body[data-auth="out"] { padding-bottom: 0; }
 .st-key .st-icon { flex: none; }
 .st-summary { font-weight: 700; }
 .st-scroll { overflow-x: auto; margin-top: 8px; }
+.st-scroll:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .st-table { width: 100%; border-collapse: collapse; font-size: 16px; }
 .st-table th, .st-table td { text-align: left; vertical-align: top; padding: 10px 8px; border-top: 1px dashed var(--line); }
 .st-table thead th { border-top: 0; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.st-table tbody th { font-weight: 400; min-width: 11em; }
+.st-table tbody th { font-weight: 400; min-width: 9em; }
 .st-label { display: block; font-weight: 700; color: var(--text); }
 .st-name { font-family: var(--font-mono); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.st-table .st-state { min-width: 9em; font-weight: 700; }
+.st-table .st-state { min-width: 8em; font-weight: 700; }
 .st-more { display: block; font-weight: 400; color: var(--muted); }
-.st-use { color: var(--muted); min-width: 12em; }
+.st-use { color: var(--muted); min-width: 9em; }
 .st-icon {
   display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
   border: 2px solid currentColor; font-weight: 800; font-size: 13px; line-height: 1; vertical-align: middle;

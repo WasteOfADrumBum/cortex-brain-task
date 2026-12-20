@@ -46,7 +46,7 @@ function render(rows) {
     const list = rows.filter((r) => r.group === g);
     return `<section class="panel st-group" aria-labelledby="h-st-${gi}">
       <h2 class="panel-title" id="h-st-${gi}">${esc(g)}</h2>
-      <div class="st-scroll">
+      <div class="st-scroll" tabindex="0" role="region" aria-label="${esc(g)} table (scrolls sideways on small screens)">
       <table class="st-table">
         <caption class="visually-hidden">${esc(g)}: each setting and where its value comes from</caption>
         <thead><tr><th scope="col">Setting</th><th scope="col">Status</th><th scope="col">Used for</th></tr></thead>
