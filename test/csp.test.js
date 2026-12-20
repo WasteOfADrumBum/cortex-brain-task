@@ -12,7 +12,7 @@ const route = router(root);
 const pages = readdirSync(root).filter((f) => f.endsWith(".html"));
 
 test("every route is served with script-src 'self' and no inline or eval allowance", () => {
-  for (const p of ["/", "/planner", "/finances", "/news", "/vault", "/ops", "/briefing", "/privacy", "/demo", "/demo/planner", "/config.js"]) {
+  for (const p of ["/", "/planner", "/finances", "/news", "/vault", "/ops", "/briefing", "/settings", "/privacy", "/demo", "/demo/planner", "/demo/settings", "/config.js"]) {
     const csp = route(p).headers["Content-Security-Policy"] || "";
     const script = csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src "));
     assert.equal(script, "script-src 'self'", `${p} has ${script || "no script-src"}`);

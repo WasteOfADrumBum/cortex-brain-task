@@ -13,7 +13,8 @@
     "test": "tsc -p tsconfig.json && node --test test/*.test.js",
     "check:routes": "node scripts/check-routes.mjs",
     "check:a11y": "node scripts/axe-check.mjs",
-    "check:feeds": "node scripts/check-feeds.mjs"
+    "check:feeds": "node scripts/check-feeds.mjs",
+    "check:settings": "node scripts/check-settings.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -12,7 +12,7 @@
   ],
   "rewrites": [
     { "source": "/demo", "destination": "/" },
-    { "source": "/demo/:tab(planner|finances|news|vault|ops|briefing)", "destination": "/:tab" }
+    { "source": "/demo/:tab(planner|finances|news|vault|ops|briefing|settings)", "destination": "/:tab" }
   ],
   "headers": [
     {

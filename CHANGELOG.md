@@ -6,6 +6,7 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 
 ### Added
 
+- **Settings page** (`/settings`, linked from the Connections panel on Ops): every setting Cortex reads, by a readable label, shown as set privately in Vercel, from the repo's public `config.js`, missing, not usable, or optional and not set, with an icon and words for each. Names and states only, from the new `GET /api/settings`. CI checks that every variable the server reads is declared and documented, and warns for values still in `config.js`; a new **Settings (live)** workflow checks the live site after each production deploy once `SETTINGS_CHECK_TOKEN` is set.
 - **SECURITY.md**: how to report a vulnerability privately (a GitHub security advisory), what is supported (production) and what to expect.
 - **Ops trends**: live deploys per week (12 weeks, with a table view), build success from each project's newest 15 deploys, pull requests merged per project, and whether each live site answers right now and how fast. Every bar has its number written beside it.
 - **Ops card previews**: a screenshot of each live site at the top of its card (`/api/preview`, Microlink's free tier, cached a day on Vercel's CDN), with the project logo in the corner; a logo full size when there is no site. Drop `<project>.png` into `assets/projects/` to replace a placeholder. Each card now has **Open site**, **GitHub repo** and **Pull requests** buttons.

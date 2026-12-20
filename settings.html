@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Settings · Cortex</title>
+  <meta name="description" content="Cortex Settings: which settings are set privately in Vercel, still come from the public repo, or are missing. Names and states only.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#04080e">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-auth="pending">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar" data-page="settings"></header>
+
+  <p class="notice" id="notice" role="alert" hidden></p>
+
+  <main id="main" class="page settings">
+    <div class="page-head">
+      <h1>Settings</h1>
+      <p class="page-lede">Where each setting Cortex uses comes from. This page shows names and states only, never a value.</p>
+    </div>
+
+    <section class="panel st-legend" aria-labelledby="h-st-key">
+      <h2 class="panel-title" id="h-st-key">What the states mean</h2>
+      <ul class="st-key">
+        <li class="st-state st-private"><span class="st-icon" aria-hidden="true">✓</span> <strong>Set privately</strong>: a Vercel environment variable, hidden from the public.</li>
+        <li class="st-state st-repo"><span class="st-icon" aria-hidden="true">!</span> <strong>From the repo</strong>: not in Vercel; Cortex reads it from the public <code>config.js</code>.</li>
+        <li class="st-state st-missing"><span class="st-icon" aria-hidden="true">✕</span> <strong>Missing</strong> or <strong>not usable</strong>: Cortex can't get it, or the value set in Vercel has the wrong format.</li>
+        <li class="st-state st-optional"><span class="st-icon" aria-hidden="true">–</span> <strong>Optional, not set</strong>: fine to leave empty.</li>
+      </ul>
+    </section>
+
+    <p class="panel st-summary" id="st-summary" role="status">Checking…</p>
+    <div id="st-groups"></div>
+    <p class="sub-line"><a class="check-link" href="https://github.com/WasteOfADrumBum/cortex-brain-task#server-settings-vercel">How to set them (README)</a></p>
+  </main>
+
+  <footer class="ticker">
+    <span>Cortex 2.0</span>
+    <span>Names and states only</span>
+    <span id="ticker-sync">Last sync: never</span>
+  </footer>
+
+  <script src="/config.js"></script>
+  <script src="/src/demo/mode.js"></script>
+  <script src="/header.js"></script>
+  <script src="/drive.js"></script>
+  <script src="/brain.js"></script>
+  <script type="module" src="/settings.js"></script>
+</body>
+</html>
