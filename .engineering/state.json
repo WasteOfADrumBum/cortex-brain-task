@@ -1,21 +1,22 @@
 {
   "stateVersion": 1,
-  "revision": 13,
+  "revision": 14,
   "checkpointId": "provenance-2026-12-28",
   "projectId": "cortex",
   "repository": "https://github.com/WasteOfADrumBum/cortex-brain-task",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
   "recorded": {
     "branch": "main",
-    "commit": "6510c52efec641700213e61d7742e3253455e8ba",
-    "recordedAt": "2026-12-28T17:36:37Z"
+    "commit": "9e263fa3eccbbcfed520ec877ecc2775f92cd22e",
+    "recordedAt": "2026-12-28T17:42:30Z"
   },
   "development": {
     "milestone": "Cortex 2.0 live; owner sign-off pending",
     "activeTask": null,
-    "workingBranch": "main",
-    "activePr": 63,
+    "workingBranch": "feat/finances-money-app-views",
+    "activePr": 71,
     "lastCompleted": [
+      "PR #71 (2026-12-28): Finances accounts, net worth, budget, subscriptions, bills by paycheck and mortgage payoff views from the sheet",
       "PR #69 (2026-12-28): Finances upcoming bills and a what-if purchase check, merged",
       "PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)",
       "PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added"
@@ -23,7 +24,7 @@
     "inProgress": [
       "PR #63 (Drive file ids out of config.js) open; must not merge before the CORTEX_* variables are set in Vercel"
     ],
-    "nextAction": "Joshua Small checks the Upcoming bills and What if panels with his own sheet, sets the CORTEX_* file id variables in Vercel so #63 can merge, and posts the 2.0 attestation (Hub PR #297)."
+    "nextAction": "Joshua Small signs in on the live Finances page and checks Accounts, Net worth, Bills by paycheck, Budget and Subscriptions against his sheet; sets the CORTEX_* file id variables in Vercel so #63 can merge; posts the 2.0 attestation (Hub PR #297)."
   },
   "decisions": {
     "made": [
@@ -41,6 +42,13 @@
   "verification": {
     "testsRun": [
       {
+        "command": "npm test (local: tsc + node --test, 136 tests)",
+        "result": "pass",
+        "commit": "a5218aa8cbc3a8d75fcd339d3ffcef44596fecc3",
+        "at": "2026-12-28T17:36:07.394Z",
+        "ciRunUrl": null
+      },
+      {
         "command": "npm test (CI job 'Type check and tests')",
         "result": "pass",
         "commit": "8b58e2c67fac57519117c49dff65370f0fd61183",
@@ -56,6 +64,7 @@
       }
     ],
     "unverifiedChanges": [
+      "PR #71: the new Finances views ran on /demo sample data and parts of the real sheet; nobody has looked at them signed in with the real sheet yet. Axe runs in CI only (no local browser).",
       "The open security PRs are checked by CI only; server-side sign-in (#62) and private file ids (#63) also need a signed-in check on the live site after the owner sets their variables.",
       "Cortex 2.0 is live but not yet attested by the owner."
     ]
@@ -65,8 +74,9 @@
       "tool": "Claude Code (Claude Duet)",
       "model": null
     },
-    "checkpointedAt": "2026-12-28T17:36:37Z",
+    "checkpointedAt": "2026-12-28T17:42:30Z",
     "unfinished": [
+      "Owner: check the new Finances views signed in against the J&M P&L (PR #71)",
       "Owner: set CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID and CORTEX_ABOUT_DOC_ID in Vercel, then #63 merges",
       "Owner: ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID in Vercel for server sign-in",
       "Owner: Cortex 2.0 sign-off on Hub PR #297",
