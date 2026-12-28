@@ -341,9 +341,12 @@ function savingsTab(/** @type {Grid} */ g, /** @type {string} */ tab) {
       });
     }
   }
-  const sepAt = findRow(g, /cash snapshot/i);
+  // The title row in capitals ("MAGGIE CASH SNAPSHOT"), not a note that mentions "cash snapshots".
+  const sepAt = findRow(g, /^[^a-z]*CASH SNAPSHOT/);
   const separateCash = [];
   let separateCashDate = null;
+  // Whose cash it is, from the title ("ALEX'S CASH SNAPSHOT" -> "Alex"), so the account list can show an owner.
+  const separateCashOwner = sepAt < 0 ? '' : titleCase(label(g[sepAt][0]).replace(/\s*cash snapshot.*$/i, '').replace(/['’]s$/i, '').trim());
   if (sepAt >= 0) {
     for (const { row, r } of block(g, sepAt)) {
       const name = cleanName(row[0]);
@@ -358,7 +361,7 @@ function savingsTab(/** @type {Grid} */ g, /** @type {string} */ tab) {
     const s = label(g[r]?.[0]);
     if (s.length > 80) savingsNotes.push({ text: scrub(s), date: noteDate(s), ref: ref(tab, r, 'A') });
   }
-  return { accounts, investments, separateCash, separateCashDate, savingsNotes };
+  return { accounts, investments, separateCash, separateCashDate, separateCashOwner, savingsNotes };
 }
 
 /**
@@ -569,7 +572,7 @@ export function parseWorkbook(tabs, names = TAB_NAMES) {
   const s = g('summary') ? summary(g('summary'), n.summary) : { snapshot: [], debt: [], savings: [], safetyNet: [], allocation: [], allocationBase: null, allocationRef: null };
   const d = g('debt') ? debts(g('debt'), n.debt) : { loans: [], cards: [], debtSummary: [], debtNotes: [] };
   const rec = g('recurring') ? recurring(g('recurring'), n.recurring) : { bills: [], planned: [] };
-  const sv = g('savings') ? savingsTab(g('savings'), n.savings) : { accounts: [], investments: [], separateCash: [], separateCashDate: null, savingsNotes: [] };
+  const sv = g('savings') ? savingsTab(g('savings'), n.savings) : { accounts: [], investments: [], separateCash: [], separateCashDate: null, separateCashOwner: '', savingsNotes: [] };
   const inc = g('income') ? income(g('income'), n.income) : { sources: [], routing: [], notes: [] };
   const occ = g('occasional') ? occasional(g('occasional'), n.occasional) : { reserves: [], oneTime: [] };
   const read = Object.values(n).filter((t) => tabs[t]);
@@ -585,6 +588,7 @@ export function parseWorkbook(tabs, names = TAB_NAMES) {
     investments: sv.investments,
     separateCash: sv.separateCash,
     separateCashDate: sv.separateCashDate,
+    separateCashOwner: sv.separateCashOwner,
     savingsNotes: sv.savingsNotes,
     dashboard: g('dashboard') ? labelled(g('dashboard'), n.dashboard) : [],
     estimates: g('estimates') ? labelled(g('estimates'), n.estimates) : [],

@@ -6,6 +6,8 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 
 ### Added
 
+- **Finances: money-app views, from the sheet only.** Borrowed from how Monarch Money and Rocket Money lay out money, and checked against what the J&M P&L actually records: an **Accounts** list grouped by type (cash, retirement, property, kids' savings, cards, loans) with owner, balance and how old each balance is, marked **Old** past 30 days; a **Net worth** panel with the latest record, its change, a chart and what it's made of; **Cash on hand** and **Net worth** cards; a strip saying how old the sheet's balances are; **Bills by paycheck** (each predicted payday against the bills due before the next one); **tracked bills this month against last**, like for like; **plan against paid** for each tracked bill, flagged when a bill runs over plan; a **fixed / flexible / non-monthly budget**; **Subscriptions** with totals, possible duplicates, yearly renewals coming up and ones set to end; a **mortgage payoff** forecast checked against the lender's maturity date, with +$100 and +$250 a month, and card interest if balances are carried; the emergency runway as a month; and a list of what money apps show that the sheet can't yet. Every chart has the same numbers in text or a table. No bank connection, no new setting.
+
 - **Finances: Upcoming bills.** The next due date of every bill, debt payment and card for the next 60 days, soonest first, with anything due in 3 days or less marked with a badge and the words "Due in N days" (not colour alone). Shows the household total, what's on a parent's card, and a folded list of bills with no usable due date in the sheet, so none are given a made-up date.
 - **Finances: What if I buy it?** Enter a purchase, one time or every month, and see how it moves the cash counted for emergencies, both emergency runways, the savings rate and the monthly plan, with warnings when a runway drops below 3 or 6 months or the plan goes over take-home pay. It only works out numbers in the browser; nothing is saved and the sheet isn't changed. CI's axe run now also checks the form's error and result states.
 - **Settings page** (`/settings`, linked from the Connections panel on Ops): every setting Cortex reads, by a readable label, shown as set privately in Vercel, from the repo's public `config.js`, missing, not usable, or optional and not set, with an icon and words for each. Names and states only, from the new `GET /api/settings`. CI checks that every variable the server reads is declared and documented, and warns for values still in `config.js`; a new **Settings (live)** workflow checks the live site after each production deploy once `SETTINGS_CHECK_TOKEN` is set.
@@ -33,6 +35,10 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 ### Removed
 
 - **`/api/finance` and `/api/ingest/finance`**, with their Drive save code (`api/_finance-store.js`), the JSON month schema (`src/finance-lib.js`) and the `CORTEX_INGEST_TOKEN` setting. No page has called them since Finances started reading the sheet directly, and they still deployed with Drive write access. Months already saved in Drive under `/Cortex/finance/` are left where they are.
+
+### Fixed
+
+- **Finances: separately kept cash is read again.** A note on the Savings tab that mentions "cash snapshots" was taken for the separate cash section's title, so that section came back empty; the title row is now matched in capitals only.
 
 ## [2.0.0] - unreleased
 

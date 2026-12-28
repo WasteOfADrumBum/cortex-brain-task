@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Finances · Cortex</title>
-  <meta name="description" content="Cortex Finances: your plan from the budget sheet, with estimates, gaps and conflicts labelled.">
+  <meta name="description" content="Cortex Finances: accounts, net worth, bills, budget and subscriptions from the budget sheet, with every balance dated and every estimate labelled.">
   <meta name="theme-color" content="#04080e">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +23,7 @@
   <main id="main" class="page finances fin-readable">
     <div class="page-head">
       <h1>Finances</h1>
-      <p class="page-lede">Your plan, read from the J&amp;M P&amp;L sheet. Each number says if it's <strong>recorded</strong> in the plan, an <strong>estimate</strong>, <strong>confirmed</strong>, or <strong>unknown</strong>.</p>
+      <p class="page-lede">Your accounts, bills and plan, read from the J&amp;M P&amp;L sheet. Each number says if it's <strong>recorded</strong> in the plan, an <strong>estimate</strong>, <strong>confirmed</strong>, or <strong>unknown</strong>.</p>
     </div>
 
     <div class="fin-bar">
@@ -34,10 +34,18 @@
       </div>
     </div>
 
+    <p class="fin-fresh" id="fin-fresh" hidden></p>
+
     <nav class="fin-nav" aria-label="Finances sections">
       <ul>
         <li><a href="#overview">Overview</a></li>
+        <li><a href="#accounts">Accounts</a></li>
+        <li><a href="#networth">Net worth</a></li>
         <li><a href="#upcoming">Upcoming bills</a></li>
+        <li><a href="#paychecks">By paycheck</a></li>
+        <li><a href="#spending">Bills vs last month</a></li>
+        <li><a href="#subscriptions">Subscriptions</a></li>
+        <li><a href="#budget">Budget</a></li>
         <li><a href="#whatif">What if</a></li>
         <li><a href="#attention">Needs attention</a></li>
         <li><a href="#timeline">Next 31 days</a></li>
@@ -45,7 +53,7 @@
         <li><a href="#safety">Savings</a></li>
         <li><a href="#debt">Debt</a></li>
         <li><a href="#trends">Trends</a></li>
-        <li><a href="#bills">Bills</a></li>
+        <li><a href="#bills">All bills</a></li>
         <li><a href="#sources">Sources</a></li>
       </ul>
     </nav>
@@ -56,11 +64,47 @@
     </section>
 
     <div class="fin-two">
+      <section class="panel fin-section" id="accounts" aria-labelledby="h-accounts">
+        <h2 class="fin-h2" id="h-accounts">Accounts</h2>
+        <div id="fin-accounts"><p class="panel-note">Loading…</p></div>
+      </section>
+
+      <section class="panel fin-section" id="networth" aria-labelledby="h-networth">
+        <h2 class="fin-h2" id="h-networth">Net worth</h2>
+        <div id="fin-networth"><p class="panel-note">Loading…</p></div>
+      </section>
+    </div>
+
+    <div class="fin-two">
       <section class="panel fin-section" id="upcoming" aria-labelledby="h-upcoming">
         <h2 class="fin-h2" id="h-upcoming">Upcoming bills</h2>
         <div id="fin-upcoming"><p class="panel-note">Loading…</p></div>
       </section>
 
+      <section class="panel fin-section" id="paychecks" aria-labelledby="h-paychecks">
+        <h2 class="fin-h2" id="h-paychecks">Bills by paycheck</h2>
+        <div id="fin-paychecks"><p class="panel-note">Loading…</p></div>
+      </section>
+    </div>
+
+    <div class="fin-two">
+      <section class="panel fin-section" id="spending" aria-labelledby="h-spending">
+        <h2 class="fin-h2" id="h-spending">Tracked bills, this month against last</h2>
+        <div id="fin-spending"><p class="panel-note">Loading…</p></div>
+      </section>
+
+      <section class="panel fin-section" id="subscriptions" aria-labelledby="h-subscriptions">
+        <h2 class="fin-h2" id="h-subscriptions">Subscriptions</h2>
+        <div id="fin-subscriptions"><p class="panel-note">Loading…</p></div>
+      </section>
+    </div>
+
+    <section class="panel fin-section" id="budget" aria-labelledby="h-budget">
+      <h2 class="fin-h2" id="h-budget">Budget: fixed, flexible and non-monthly</h2>
+      <div id="fin-budget"><p class="panel-note">Loading…</p></div>
+    </section>
+
+    <div class="fin-two">
       <section class="panel fin-section" id="whatif" aria-labelledby="h-whatif">
         <h2 class="fin-h2" id="h-whatif">What if I buy it?</h2>
         <p class="fin-note wi-intro">See how one purchase would move your cash, emergency runway, savings rate and monthly plan. Nothing is saved and the sheet isn't changed.</p>
@@ -92,19 +136,17 @@
         <p class="visually-hidden" id="wi-status" role="status"></p>
         <div id="fin-whatif" class="wi-result"></div>
       </section>
-    </div>
 
-    <div class="fin-two">
       <section class="panel fin-section" id="attention" aria-labelledby="h-attention">
         <h2 class="fin-h2" id="h-attention">Needs attention</h2>
         <div id="fin-attention"><p class="panel-note">Loading…</p></div>
       </section>
-
-      <section class="panel fin-section" id="timeline" aria-labelledby="h-timeline">
-        <h2 class="fin-h2" id="h-timeline">Next 31 days</h2>
-        <div id="fin-timeline"><p class="panel-note">Loading…</p></div>
-      </section>
     </div>
+
+    <section class="panel fin-section" id="timeline" aria-labelledby="h-timeline">
+      <h2 class="fin-h2" id="h-timeline">Next 31 days</h2>
+      <div id="fin-timeline"><p class="panel-note">Loading…</p></div>
+    </section>
 
     <section class="panel fin-section" id="allocation" aria-labelledby="h-allocation">
       <h2 class="fin-h2" id="h-allocation">Monthly plan</h2>
@@ -129,7 +171,7 @@
     </section>
 
     <section class="panel fin-section" id="bills" aria-labelledby="h-bills">
-      <h2 class="fin-h2" id="h-bills">Bills and subscriptions</h2>
+      <h2 class="fin-h2" id="h-bills">All bills</h2>
       <div id="fin-bills"><p class="panel-note">Loading…</p></div>
     </section>
 
