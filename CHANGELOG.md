@@ -36,10 +36,10 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 
 - **`/api/finance` and `/api/ingest/finance`**, with their Drive save code (`api/_finance-store.js`), the JSON month schema (`src/finance-lib.js`) and the `CORTEX_INGEST_TOKEN` setting. No page has called them since Finances started reading the sheet directly, and they still deployed with Drive write access. Months already saved in Drive under `/Cortex/finance/` are left where they are.
 
-
 ### Fixed
 
 - **Finances: separately kept cash is read again.** A note on the Savings tab that mentions "cash snapshots" was taken for the separate cash section's title, so that section came back empty; the title row is now matched in capitals only.
+
 ## [2.0.0] - unreleased
 
 Cortex 2.0 adds the four tabs that were "coming later" in 1.0 (spec phases 3 to 6) and, for the first time, lets Cortex save data and make changes, always on the owner's approval.
