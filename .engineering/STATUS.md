@@ -1,4 +1,4 @@
-<!-- generated from .engineering/state.json (revision 13); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 14); edit state.json through a checkpoint, not this file -->
 
 # cortex: development status
 
@@ -7,8 +7,8 @@ All values are **agent-reported**, not independently verified. Check GitHub befo
 - Milestone: Cortex 2.0 live; owner sign-off pending
 - Active task: none recorded
 - Branch: `feat/finances-money-app-views` · PR #71
-- Recorded commit: `a5218aa` on `feat/finances-money-app-views`
-- Last checkpoint: 2026-12-28T17:36:07.394Z by Claude Code
+- Recorded commit: `9e263fa` on `main`
+- Last checkpoint: 2026-12-28T17:42:30Z by Claude Code (Claude Duet)
 
 ## Next action
 
@@ -19,6 +19,7 @@ Joshua Small signs in on the live Finances page and checks Accounts, Net worth, 
 - PR #71 (2026-12-28): Finances accounts, net worth, budget, subscriptions, bills by paycheck and mortgage payoff views from the sheet
 - PR #69 (2026-12-28): Finances upcoming bills and a what-if purchase check, merged
 - PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)
+- PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added
 
 ## In progress
 

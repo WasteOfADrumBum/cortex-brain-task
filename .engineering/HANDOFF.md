@@ -1,10 +1,10 @@
-<!-- generated from .engineering/state.json (revision 13) -->
+<!-- generated from .engineering/state.json (revision 14) -->
 
 # Handoff: cortex
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 13, `finances-money-app-views-2026-12-28`, 2026-12-28T17:36:07.394Z by Claude Code (claude-opus-5-5)
+- Checkpoint: revision 14, `provenance-2026-12-28`, 2026-12-28T17:42:30Z by Claude Code (Claude Duet)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 
