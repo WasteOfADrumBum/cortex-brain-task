@@ -232,6 +232,8 @@ export interface SheetFinance {
   investments: { name: string; type: string; perPeriod: number | null; monthly: number | null; status: string; note: string; ref: SheetRef }[];
   separateCash: { name: string; balance: number | null; kind: string; ref: SheetRef }[];
   separateCashDate: string | null;
+  /** Whose separate cash it is, from the section title ("Alex"); "" when the title doesn't say. */
+  separateCashOwner: string;
   savingsNotes: SheetNote[];
   dashboard: SheetLabelled[];
   estimates: SheetLabelled[];

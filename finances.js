@@ -14,7 +14,7 @@ const money = (n, cents = false) => (n == null ? "Unknown" : n.toLocaleString("e
 const signed = (n) => (n == null ? "Unknown" : n < 0 ? `−${money(-n)}` : money(n));
 const pct = (f) => (f == null ? "Unknown" : `${Math.round(f * 1000) / 10}%`);
 const monthsText = (n) => (n == null ? "Unknown" : `${(Math.round(n * 10) / 10).toFixed(1)} months`);
-const SECTIONS = ["fin-overview", "fin-upcoming", "fin-whatif", "fin-attention", "fin-timeline", "fin-allocation", "fin-safety", "fin-debt", "fin-trends", "fin-bills", "fin-sources"];
+const SECTIONS = ["fin-overview", "fin-accounts", "fin-networth", "fin-paychecks", "fin-spending", "fin-subscriptions", "fin-budget", "fin-upcoming", "fin-whatif", "fin-attention", "fin-timeline", "fin-allocation", "fin-safety", "fin-debt", "fin-trends", "fin-bills", "fin-sources"];
 const ICON = { confirmed: "✓", recorded: "•", reported: "•", estimate: "≈", unknown: "?", conflict: "!", computed: "=" };
 
 /** A status word with a shape, never colour alone. */
@@ -42,6 +42,18 @@ const table = (caption, head, rows, cls = "") => `<div class="table-scroll fin-s
   <caption class="visually-hidden">${esc(caption)}</caption>
   <thead><tr>${head.map((h, i) => `<th scope="col"${i && (typeof h === "string" || h.num !== false) ? ' class="num"' : ""}>${esc(typeof h === "string" ? h : h.label)}</th>`).join("")}</tr></thead>
   <tbody>${rows.join("")}</tbody></table></div>`;
+/** "61 days old", "today". */
+const ageWords = (n) => (n == null ? "no date" : n <= 0 ? "from today" : n === 1 ? "1 day old" : `${n} days old`);
+const oldBadge = () => `<span class="fin-badge b-old"><span aria-hidden="true">!</span> Old</span>`;
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2027-04" -> "April 2027". */
+const monthName = (ymText) => { const [y, mo] = ymText.split("-").map(Number); return `${MONTHS_LONG[mo - 1]} ${y}`; };
+const DATE_WORD = { source: "As of", note: "Note mentions", received: "Received", record: "Record dated" };
+/** Where a balance's date comes from and how old it is; old ones get a word, not just a colour. */
+function balanceDate(a) {
+  if (!a.date) return `${badge("unknown", "Undated")} No date in the sheet`;
+  return `${esc(DATE_WORD[a.dateKind] || "Dated")} ${esc(shortDate(a.date))} · ${esc(ageWords(a.age))}${a.stale ? ` ${oldBadge()}` : ""}`;
+}
 const more = (summary, body, open = false) => `<details class="fin-more"${open ? " open" : ""}><summary>${summary}</summary><div class="fin-more-body">${body}</div></details>`;
 
 async function load(fresh = false) {
@@ -77,8 +89,15 @@ function render({ finance: f, modifiedTime, url, name, gids }) {
   const missingTabs = f.missing.length ? ` Couldn't find ${f.missing.length === 1 ? "the tab" : "these tabs"}: ${f.missing.join(", ")}, so those parts are empty.` : "";
   $("fin-updated").innerHTML = `From <strong>${esc(name)}</strong>${modifiedTime ? `, edited ${esc(Brain.ago(modifiedTime))}` : ""}. An edit time is when the file changed, not when balances were checked.${esc(missingTabs)}`;
   current = m;
+  renderFreshness(m);
   renderOverview(m);
+  renderAccounts(m);
+  renderNetWorth(m);
   renderUpcoming(m, start);
+  renderPaychecks(m, start);
+  renderSpending(m);
+  renderSubscriptions(m, start);
+  renderBudget(m);
   renderWhatIf();
   renderAttention(m);
   renderTimeline(m, start);
@@ -108,7 +127,21 @@ function renderOverview(m) {
   const cov = m.coverage;
   const excluded = inc.excluded.length ? more(`Not counted (${inc.excluded.length})`, `<ul class="fin-list">${inc.excluded.map((x) => `<li>${esc(x.name)}: ${money(x.amount)} a ${x.per} (${esc(x.note)}). ${sheetLink(x.ref)}</li>`).join("")}</ul>`) : "";
   const addsStatus = c.adds.some((a) => a.status === "unknown") ? "unknown" : c.adds.every((a) => a.status === "confirmed") ? "confirmed" : "estimate";
+  const nw = m.netWorth;
+  const cash = m.accountView.cashOnHand;
+  const cashGroup = m.accountView.groups.find((g) => g.name === "Cash");
   $("fin-overview").innerHTML = `<ul class="fin-cards">
+    ${card("Net worth", nw ? money(nw.value) : "Unknown", nw ? "estimate" : "unknown", nw ? [
+      `Record dated ${esc(shortDate(nw.date))}, ${esc(ageWords(nw.age))}.${nw.stale ? ` ${oldBadge()}` : ""}`,
+      nw.change != null ? `${nw.change >= 0 ? "Up" : "Down"} ${money(Math.abs(nw.change))} since the ${esc(shortDate(nw.previousDate))} record.` : "",
+      sheetLink(nw.ref),
+    ] : ["No dated net worth record in the sheet."])}
+    ${card("Cash on hand", cash.count ? money(cash.total) : "Unknown", cash.count ? (cash.unknown ? "unknown" : "reported") : "unknown", cash.count ? [
+      `${cash.count} ${cash.count === 1 ? "account" : "accounts"}${cash.unknown ? `, ${cash.unknown} with no balance` : ""}. Kids' savings and retirement left out.`,
+      cash.billsReserve ? `Includes ${money(cash.billsReserve)} in the bills reserve, which pays bills.` : "",
+      cashGroup?.oldest ? `Balances from ${esc(shortDate(cashGroup.oldest))}${cashGroup.newest !== cashGroup.oldest ? ` to ${esc(shortDate(cashGroup.newest))}` : ""}.${cashGroup.stale ? ` ${oldBadge()}` : ""}` : "No balance dates recorded.",
+    ] : ["No cash balances in the sheet."])}
+    ${m.creditScore ? card("Credit score", String(m.creditScore.value), "reported", [m.creditScore.date ? `As of ${esc(shortDate(m.creditScore.date))}.` : "No date in the sheet.", m.creditScore.source ? esc(m.creditScore.source) : "", sheetLink(m.creditScore.ref)]) : ""}
     ${card("Take-home a month", money(inc.net), inc.status, [
       inc.sources.length ? `Counts: ${esc(inc.sources.join(", "))}.` : "",
       inc.perPaycheck != null ? `About ${money(inc.perPaycheck)} a paycheck.` : "",
@@ -125,11 +158,81 @@ function renderOverview(m) {
       "Not money to spend: the sheet has no dated cash balance or unpaid-bills list.",
     ], "", u.complete ? undefined : "Incomplete")}
     ${card("Emergency coverage", cov.valid ? `About ${monthsText(cov.normal)}` : "Unknown", cov.valid ? (cov.confirmed ? "confirmed" : "estimate") : "unknown", cov.valid ? [
-      `Job loss: about ${monthsText(cov.jobLoss)}${cov.insurance != null ? ", with replacement health insurance" : ""}.`,
+      m.runway.normal ? `That's to about ${esc(monthName(m.runway.normal))}, if the counted cash is still there today.` : "",
+      `Job loss: about ${monthsText(cov.jobLoss)}${m.runway.jobLoss ? `, to about ${esc(monthName(m.runway.jobLoss))}` : ""}${cov.insurance != null ? ", with replacement health insurance" : ""}.`,
       `Cash counted: ${money(cov.cash)}${cov.cashDate ? `, ${cov.cashDateKind === "report" ? "report date" : "as of"} ${esc(shortDate(cov.cashDate))}` : ", undated"}.${cov.cashDateKind === "report" ? " Not a bank balance date." : ""}`,
       "Leaves out the bills reserve, kids' savings and retirement.",
     ] : ["Needs a cash amount and monthly essentials in the sheet."])}
   </ul>`;
+}
+
+// ---------- How old the balances are ----------
+function renderFreshness(m) {
+  const fr = m.accountView.freshness;
+  const el = $("fin-fresh");
+  if (!fr.newest) { el.hidden = true; return; }
+  el.hidden = false;
+  const range = fr.newestAge === fr.oldestAge ? `${ageWords(fr.newestAge)}` : `${fr.newestAge} to ${fr.oldestAge} days old`;
+  el.innerHTML = `${fr.stale ? oldBadge() : badge("reported", "Dated")} <strong>Balances in the sheet are ${esc(range)}</strong> (newest ${esc(shortDate(fr.newest))}, oldest ${esc(shortDate(fr.oldest))})${fr.undated ? `, and ${fr.undated} ${fr.undated === 1 ? "has" : "have"} no date` : ""}. Cortex never connects to a bank, so they change only when the sheet is updated.`;
+}
+
+// ---------- Accounts (grouped by type, with owner and how old each balance is) ----------
+const GROUP_NOTE = { "Kids' savings": "The kids' money. Not counted in the totals.", Property: "An estimate, not an appraisal.", Retirement: "Locked up for retirement." };
+function renderAccounts(m) {
+  const v = m.accountView;
+  if (!v.accounts.length) { $("fin-accounts").innerHTML = '<p class="panel-note">No balances found in the sheet.</p>'; return; }
+  const t = v.totals;
+  const acct = (a) => `<li class="acct">
+    <p class="acct-head"><span class="acct-name">${esc(a.name)}</span> <span class="acct-amt">${a.balance == null ? "Unknown" : money(a.balance, true)}</span></p>
+    <p class="acct-meta">${esc(a.owner === "Not recorded" ? "Owner not recorded" : a.owner)}${a.detail ? ` · ${esc(a.detail)}` : ""}</p>
+    <p class="acct-meta">${balanceDate(a)} · ${badge(a.status)} ${sheetLink(a.ref, "Sheet")}</p>
+  </li>`;
+  $("fin-accounts").innerHTML = `
+    <p class="fin-lead">Assets <strong>${money(t.assets)}</strong> · Owed <strong>${money(t.liabilities)}</strong> · Net <strong>${signed(t.net)}</strong> ${t.mixedDates ? badge("estimate", "Mixed dates") : ""}</p>
+    <p class="fin-note">Adds balances from different dates${t.unknown ? `; ${t.unknown} ${t.unknown === 1 ? "balance is" : "balances are"} unknown and left out` : ""}. Kids' savings aren't counted.</p>
+    ${v.groups.map((g) => `<h3 class="fin-h3 acct-group"><span>${esc(g.name)}${g.kind === "liability" ? " (owed)" : ""}</span> <span class="acct-amt">${money(g.total)}${g.unknown ? ` + ${g.unknown} unknown` : ""}</span></h3>
+      ${GROUP_NOTE[g.name] ? `<p class="fin-note acct-note">${esc(GROUP_NOTE[g.name])}</p>` : ""}
+      <ul class="acct-list">${g.accounts.map(acct).join("")}</ul>`).join("")}
+    ${v.fromNotes ? `<p class="fin-note">Accounts marked "only in a note" have a balance in the Savings note but no row in its accounts table.</p>` : ""}`;
+}
+
+// ---------- Net worth ----------
+/** Net worth records on a time axis. Solid line between nearby records, dashed across long gaps with no data. Decorative: the table repeats it. */
+function netWorthChart(points, gaps) {
+  if (points.length < 2) return "";
+  const t = points.map((p) => Date.parse(p.date));
+  const v = points.map((p) => p.value);
+  const t0 = Math.min(...t), t1 = Math.max(...t);
+  const lo = Math.min(0, ...v), hi = Math.max(...v) || 1;
+  const x = (ms) => 8 + ((ms - t0) / (t1 - t0 || 1)) * 284;
+  const y = (n) => 92 - ((n - lo) / (hi - lo || 1)) * 80;
+  const gapAt = new Set(gaps.map((g) => g.to));
+  const segs = points.slice(1).map((p, i) => `<line x1="${x(t[i])}" y1="${y(v[i])}" x2="${x(t[i + 1])}" y2="${y(v[i + 1])}" class="${gapAt.has(p.date) ? "nw-gap" : "nw-line"}"/>`).join("");
+  return `<svg class="nw-chart" viewBox="0 0 300 100" aria-hidden="true" focusable="false">
+    <line x1="8" y1="${y(0)}" x2="292" y2="${y(0)}" class="ch-axis"/>
+    ${segs}
+    ${points.map((p, i) => `<circle cx="${x(t[i])}" cy="${y(v[i])}" r="3.2" class="nw-dot"/>`).join("")}
+  </svg>`;
+}
+function renderNetWorth(m) {
+  const nw = m.netWorth;
+  if (!nw) { $("fin-networth").innerHTML = '<p class="panel-note">No dated net worth records on Net Worth History.</p>'; return; }
+  const assets = nw.assets.filter((x) => x.amount != null && x.amount !== 0);
+  const debts = nw.liabilities.filter((x) => x.amount != null && x.amount !== 0);
+  const first = nw.points[0], last = nw.points[nw.points.length - 1];
+  $("fin-networth").innerHTML = `
+    <p class="fin-big">${money(nw.value)} ${badge("estimate")}</p>
+    <p class="fin-note">Record dated ${esc(shortDate(nw.date))}, ${esc(ageWords(nw.age))}.${nw.stale ? ` ${oldBadge()}` : ""}${nw.change != null ? ` ${nw.change >= 0 ? "Up" : "Down"} <strong>${money(Math.abs(nw.change))}</strong> since the ${esc(shortDate(nw.previousDate))} record.` : ""} ${sheetLink(nw.ref)}</p>
+    ${netWorthChart(nw.points, nw.gaps)}
+    ${nw.points.length >= 2 ? `<p class="trend-axis" aria-hidden="true"><span>${esc(shortDate(first.date))}</span><span>${esc(shortDate(last.date))}</span></p>
+    <p class="fin-note">${nw.points.length} records. ${nw.gaps.length ? "Dashed lines cross years with no records, so they don't show what happened in between." : "Lines join records; they don't show what happened in between."}</p>` : ""}
+    ${table("What the latest net worth record is made of", ["Part", "Amount"], [
+      ...assets.map((x) => `<tr><th scope="row">${esc(x.label)}</th><td class="num">${money(x.amount)}</td></tr>`),
+      ...debts.map((x) => `<tr><th scope="row">${esc(x.label)} (owed)</th><td class="num">−${money(x.amount)}</td></tr>`),
+      `<tr class="fin-total"><th scope="row">Net worth</th><td class="num">${money(nw.value)}</td></tr>`,
+    ])}
+    ${nw.basis ? `<p class="fin-note"><strong>Basis:</strong> ${esc(nw.basis)}</p>` : ""}
+    <p class="fin-note">The balances under Accounts add up to ${signed(m.accountView.totals.net)}${m.accountView.totals.mixedDates ? ", from different dates" : ""}.</p>`;
 }
 
 // ---------- Upcoming bills ----------
@@ -154,6 +257,106 @@ function renderUpcoming(m, today) {
     ${u.items.length ? `<ol class="tl">${top.map(row).join("")}</ol>${rest.length ? more(`Show ${rest.length} more`, `<ol class="tl" start="${top.length + 1}">${rest.map(row).join("")}</ol>`) : ""}` : `<p class="panel-note">Nothing with a due date in the next ${u.days} days.</p>`}
     ${u.noDate.length ? more(`No usable due date in the sheet (${u.noDate.length})`, `<p class="fin-note">These aren't in the list above. Add a due date in the sheet to see them here.</p><ul class="fin-list">${u.noDate.map((x) => `<li><strong>${esc(x.name)}</strong>${x.amount != null ? `, ${money(x.amount, true)}` : ""} (${esc(x.frequency || "how often not recorded")}): ${esc(x.why)}. ${sheetLink(x.ref)}</li>`).join("")}</ul>`) : ""}`;
 }
+
+// ---------- Bills by paycheck ----------
+function renderPaychecks(m, today) {
+  const p = m.paychecks;
+  if (!p) { $("fin-paychecks").innerHTML = '<p class="panel-note">The sheet needs a dated paystub and pay period on the paycheck history tab to group bills by paycheck.</p>'; return; }
+  const item = (i) => `<li class="pc-item"><span class="tl-when">${esc(when(i.date, today))}</span> <span class="tl-name">${esc(i.name)}</span> <span class="tl-amt">${i.amount != null ? money(i.amount, true) : "No amount"}</span>${i.parent ? ` <span class="fin-tag">Parent's card</span>` : ""}${i.kind === "card" ? ` <span class="fin-tag">Minimum not recorded</span>` : ""}</li>`;
+  const slot = (w) => `<li class="pc-slot">
+    <h3 class="fin-h3 pc-head">${w.payday ? `Payday ${esc(when(w.from, today))}` : "Before the next payday"} <span class="pc-range">${esc(shortDate(w.from))} to ${esc(shortDate(w.to))}</span></h3>
+    <dl class="fin-facts">
+      ${w.payday ? `<div><dt>Paycheck</dt><dd>${money(w.paycheck, true)} ${badge("estimate", "Predicted")}</dd></div>` : ""}
+      <div><dt>Bills due</dt><dd>${money(w.total, true)}${w.unknown ? ` + ${w.unknown} unknown` : ""}</dd></div>
+      ${w.payday ? `<div><dt>Left after bills</dt><dd>${signed(w.left)}</dd></div>` : ""}
+    </dl>
+    ${w.items.length ? `<ul class="pc-list">${w.items.map(item).join("")}</ul>` : '<p class="panel-note">Nothing due in this stretch.</p>'}
+  </li>`;
+  $("fin-paychecks").innerHTML = `
+    <p class="fin-lead">Each paycheck against the bills due before the next one, every ${p.periodDays} days.</p>
+    ${p.reserve?.perPeriod != null ? `<p class="fin-note">The bills reserve gets ${money(p.reserve.perPeriod, true)} from each paycheck. ${sheetLink(p.reserve.ref)}</p>` : ""}
+    <ol class="pc-slots">${p.windows.map(slot).join("")}</ol>
+    <p class="fin-note">"Left after bills" is before groceries, fuel, savings transfers and other spending, so it isn't money to spend. Bills on a parent's card are listed but not counted. Paydays are predicted from the paystub dated on the sheet. ${sheetLink(p.ref)}</p>`;
+}
+
+// ---------- Tracked bills: latest month against the month before ----------
+function renderSpending(m) {
+  const sp = m.spending;
+  if (!sp) { $("fin-spending").innerHTML = '<p class="panel-note">Bill Trends has no recorded payments yet, so there is nothing to compare.</p>'; return; }
+  const L = sp.latest, P = sp.previous, lf = sp.likeForLike;
+  const diff = lf ? lf.latest - lf.previous : null;
+  const pctText = lf && lf.previous ? ` (${Math.round((Math.abs(diff) / lf.previous) * 100)}%)` : "";
+  const lead = lf
+    ? `<strong>${esc(monthLabel(L.month))}${L.partial ? " so far" : ""}: ${money(lf.latest, true)}</strong>, ${Math.abs(diff) < 0.005 ? "the same as" : `${diff > 0 ? "up" : "down"} ${money(Math.abs(diff), true)}${pctText} on`} ${esc(monthLabel(P.month))}, for ${esc(lf.services.join(", "))}.`
+    : `<strong>${esc(monthLabel(L.month))}: ${money(L.total, true)}</strong> for ${L.count} of ${sp.services.length} tracked bills; ${esc(monthLabel(P.month))} has none of the same bills recorded, so there's nothing like for like to compare.`;
+  const max = Math.max(...sp.months.map((x) => x.total), 1);
+  const w = 100 / Math.max(sp.months.length, 1);
+  const bars = `<svg class="fin-chart" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <line x1="0" y1="39.5" x2="100" y2="39.5" class="ch-axis"/>
+    ${sp.months.map((x, i) => `<rect x="${i * w + w * 0.15}" y="${39 - (x.total / max) * 36}" width="${w * 0.7}" height="${(x.total / max) * 36}" class="${x.count < sp.services.length ? "ch-partial" : "ch-bar"}"/>`).join("")}
+  </svg>`;
+  const change = (a, b) => (a == null || b == null ? "–" : Math.abs(a - b) < 0.005 ? "Same" : `${a > b ? "+" : "−"}${money(Math.abs(a - b), true)}`);
+  $("fin-spending").innerHTML = `
+    <p class="fin-lead">${lead}</p>
+    ${L.count < sp.services.length ? `<p class="fin-note">${esc(monthLabel(L.month))} has ${L.count} of ${sp.services.length} tracked bills recorded so far.</p>` : ""}
+    ${sp.thisMonthCount === 0 && L.month !== sp.thisMonth ? `<p class="fin-note">No payments are recorded for ${esc(monthLabel(sp.thisMonth))} yet.</p>` : ""}
+    ${sp.average ? `<p class="fin-note">A typical month with every tracked bill recorded: ${money(sp.average.total, true)} (average of ${sp.average.months} months).</p>` : ""}
+    ${table(`Tracked bills, ${monthLabel(L.month)} and ${monthLabel(P.month)}`, ["Bill", monthLabel(L.month), monthLabel(P.month), "Change"], sp.per.map((x) =>
+      `<tr><th scope="row">${esc(x.service)}</th><td class="num">${x.latest == null ? "No record" : money(x.latest, true)}</td><td class="num">${x.previous == null ? "No record" : money(x.previous, true)}</td><td class="num">${esc(change(x.latest, x.previous))}</td></tr>`))}
+    <h3 class="fin-h3">Last ${sp.months.length} months</h3>
+    ${bars}
+    ${sp.months.length ? `<p class="trend-axis" aria-hidden="true"><span>${esc(monthLabel(sp.months[0].month))}</span><span>${esc(monthLabel(sp.months[sp.months.length - 1].month))}</span></p>` : ""}
+    ${more("Show the numbers", table("Tracked bills paid by month", ["Month", "Paid", "Bills recorded"], sp.months.map((x) => `<tr><th scope="row">${esc(monthLabel(x.month))}</th><td class="num">${money(x.total, true)}</td><td class="num">${x.count} of ${sp.services.length}</td></tr>`)))}
+    <p class="fin-note">Only the bills Bill Trends tracks (${esc(sp.services.join(", "))}), not all spending: the sheet has no list of purchases. Lighter bars are months with some bills unrecorded.</p>`;
+}
+
+// ---------- Subscriptions ----------
+function renderSubscriptions(m, today) {
+  const sb = m.subscriptions;
+  if (!sb.count) { $("fin-subscriptions").innerHTML = '<p class="panel-note">No subscriptions found on the Recurring Expenses tab.</p>'; return; }
+  const row = (x) => `<tr><th scope="row">${esc(x.name)}${x.parent ? ` <span class="fin-tag">Parent's card</span>` : ""}</th><td class="num">${x.monthly == null ? "Unknown" : money(x.monthly, true)}</td><td class="num">${x.yearly == null ? "Unknown" : money(x.yearly, true)}</td><td class="num">${x.next ? esc(when(x.next, today)) : "–"}</td><td>${esc(x.renewal || "Not recorded")} ${sheetLink(x.ref, "Sheet")}</td></tr>`;
+  $("fin-subscriptions").innerHTML = `
+    <p class="fin-lead"><strong>${sb.count}</strong> subscriptions and memberships: <strong>${money(sb.monthly, true)}</strong> a month, <strong>${money(sb.yearly)}</strong> a year from household money.${sb.parentCount ? ` ${sb.parentCount} more (${money(sb.parentMonthly, true)} a month) ${sb.parentCount === 1 ? "is" : "are"} on a parent's card.` : ""}</p>
+    ${sb.duplicates.length ? `<h3 class="fin-h3">Possible duplicates</h3><ul class="fin-list">${sb.duplicates.map((d) => `<li><strong>${esc(d.a)}</strong> and <strong>${esc(d.b)}</strong>: both "${esc(d.word)}", ${money(d.monthly, true)} a month together. Worth checking whether you need both.</li>`).join("")}</ul>` : ""}
+    ${sb.renewSoon.length ? `<h3 class="fin-h3">Yearly renewals in the next ${45} days</h3><ul class="fin-list">${sb.renewSoon.map((x) => `<li><strong>${esc(x.name)}</strong> renews ${esc(when(x.next, today))}${x.amount != null ? ` for ${money(x.amount, true)}` : ""} (${esc(x.renewal || "renewal method not recorded")}).</li>`).join("")}</ul>` : ""}
+    ${sb.ending.length ? `<h3 class="fin-h3">Set to end</h3><ul class="fin-list">${sb.ending.map((x) => `<li><strong>${esc(x.name)}</strong>: ${esc(x.renewal)}${x.next ? `, next date ${esc(shortDate(x.next))}` : ""}. Still counted until it's marked canceled.</li>`).join("")}</ul>` : ""}
+    ${more(`All ${sb.count} subscriptions`, table("Subscriptions and memberships", ["Name", "A month", "A year", "Next date", { label: "Renewal", num: false }], sb.items.map(row)))}
+    <p class="fin-note">${sb.unknownRenewal ? `${sb.unknownRenewal} ${sb.unknownRenewal === 1 ? "has" : "have"} no renewal method recorded. ` : ""}${sb.noDue ? `${sb.noDue} ${sb.noDue === 1 ? "has" : "have"} no due date. ` : ""}Yearly costs are shown as a monthly share too.</p>`;
+}
+
+// ---------- Budget: fixed, flexible and non-monthly ----------
+function renderBudget(m) {
+  const b = m.budget;
+  const est = b.flexible.estimatesTotal;
+  const parts = [{ key: "fixed", label: "Fixed", amount: b.fixed.total }, { key: "flex", label: "Flexible", amount: b.flexible.total + (est ?? 0) }, { key: "nonmonthly", label: "Non-monthly", amount: b.nonMonthly.total }];
+  const all = sum3(parts.map((p) => p.amount));
+  const inc = m.income.net;
+  const base = Math.max(all, inc ?? 0) || 1;
+  const pv = m.planVsPaid.filter((x) => x.lastPaid != null);
+  const over = (n) => (n == null ? "–" : Math.abs(n) < 0.005 ? "On plan" : n > 0 ? `Over ${money(n, true)}` : `Under ${money(-n, true)}`);
+  $("fin-budget").innerHTML = `
+    <ul class="fin-cards budget-cards">
+      ${card("Fixed", money(b.fixed.total), "recorded", [`Monthly bills with set amounts, plus ${money(b.fixed.debt)} of required debt.`, `${b.fixed.items.length} bills.`])}
+      ${card("Flexible", money(b.flexible.total + (est ?? 0)), est == null ? "unknown" : b.flexible.estimates.length ? "estimate" : "recorded", [
+        b.flexible.items.length ? `${esc(b.flexible.items.map((x) => x.name).join(", "))}: ${money(b.flexible.total)}.` : "",
+        b.flexible.estimates.length ? `Sheet estimates: ${esc(b.flexible.estimates.map((x) => `${x.name.toLowerCase()} ${money(x.monthly)}`).join(", "))}.` : "",
+        "Changes month to month.",
+      ])}
+      ${card("Non-monthly", money(b.nonMonthly.total), "recorded", ["Yearly and quarterly bills and irregular costs, as a monthly set-aside.", b.nonMonthly.blankReserves ? `${b.nonMonthly.blankReserves} irregular ${b.nonMonthly.blankReserves === 1 ? "cost has" : "costs have"} no amount yet.` : ""])}
+    </ul>
+    <p class="fin-bar-label">All three: ${money(all)} a month${inc != null ? ` of ${money(inc)} take-home` : ""}</p>
+    <p class="fin-stack" aria-hidden="true">${parts.filter((p) => p.amount > 0).map((p) => `<span class="fin-seg seg-${p.key}" style="width:${(p.amount / base) * 100}%"></span>`).join("")}</p>
+    <ul class="fin-legend" aria-hidden="true">${parts.map((p) => `<li><span class="fin-key seg-${p.key}"></span>${esc(p.label)}</li>`).join("")}</ul>
+    <h3 class="fin-h3">Plan against paid</h3>
+    ${pv.length ? `${table("Plan against what was paid, for tracked bills", ["Bill", "Plan a month", "Last month paid", "Against plan", "Recent average"], pv.map((x) =>
+      `<tr><th scope="row">${esc(x.bill || x.service)}${x.bill && x.bill !== x.service ? ` <span class="fin-tag">${esc(x.service)}</span>` : ""}</th><td class="num">${x.plan == null ? (x.ambiguous ? "Matches several bills" : "No matching bill") : money(x.plan, true)}</td><td class="num">${money(x.lastPaid, true)}<span class="fin-date"> ${esc(monthLabel(x.lastMonth))}</span></td><td class="num">${esc(over(x.overLast))}</td><td class="num">${x.average == null ? "–" : `${money(x.average, true)}<span class="fin-date"> ${x.averageMonths} months</span>`}</td></tr>`))}
+      <p class="fin-note">Paid amounts come from Bill Trends; plans from Recurring Expenses. Only bills Bill Trends tracks can be checked.</p>` : '<p class="panel-note">Bill Trends has no payments for bills in the plan yet.</p>'}
+    <h3 class="fin-h3">By category</h3>
+    ${table("Monthly plan by category", ["Category", "A month", "Bills"], b.categories.map((c) => `<tr><th scope="row">${esc(c.name)}</th><td class="num">${money(c.monthly, true)}</td><td class="num">${c.count}</td></tr>`))}
+    ${b.nonMonthly.items.length ? more(`Non-monthly items (${b.nonMonthly.items.length})`, table("Non-monthly bills and irregular costs", ["Item", "A month set aside", { label: "How often", num: false }], b.nonMonthly.items.map((x) => `<tr><th scope="row">${esc(x.name)} ${sheetLink(x.ref, "Sheet")}</th><td class="num">${money(x.monthly, true)}</td><td>${esc(x.frequency || "–")}</td></tr>`))) : ""}
+    <p class="fin-note">Built from the plan, not from purchases: the sheet doesn't list what was spent in each category.${b.unknownAmounts ? ` ${b.unknownAmounts} ${b.unknownAmounts === 1 ? "bill has" : "bills have"} no amount and ${b.unknownAmounts === 1 ? "isn't" : "aren't"} included.` : ""}</p>`;
+}
+const sum3 = (xs) => xs.reduce((n, x) => n + (x ?? 0), 0);
 
 // ---------- What if ----------
 const form = $("whatif-form");
@@ -327,8 +530,30 @@ function renderDebt(m) {
     ${d.cardEstimates.length ? more("Other card figures (Estimate Inputs)", table("Card figures on Estimate Inputs", ["Figure", "Amount", { label: "How it's used", num: false }], d.cardEstimates.map((x) => `<tr><th scope="row">${esc(x.label)} ${sheetLink(x.ref, "Sheet")}</th><td class="num">${money(x.amount, true)}</td><td>${esc(x.basis)}</td></tr>`))) : ""}
     ${d.devices.length ? `<h3 class="fin-h3">Devices</h3>${table("Device installments", ["Device", "Balance", "Payment", { label: "When", num: false }], d.devices.map((l) =>
       `<tr><th scope="row">${esc(l.name)} ${sheetLink(l.ref, "Sheet")}</th><td class="num">${money(l.balance, true)}</td><td class="num">${/one-?time/i.test(l.frequency) ? `${money(l.payment, true)} once` : `${money(l.monthly, true)} a month`}</td><td>${esc(l.due || "Not recorded")}</td></tr>`))}` : ""}
-    <p class="fin-note">No payoff dates: minimum payments and some APRs aren't in the sheet, so a forecast would be a guess.</p>
+    ${m.payoff.map((p) => p.ok ? `<h3 class="fin-h3">${esc(p.name)} payoff</h3>
+      <p class="fin-lead">Paid off around <strong>${esc(monthName(p.payoff))}</strong> ${badge("estimate")}, about ${Math.round(p.months / 12 * 10) / 10} years from ${esc(monthName(p.from))}.</p>
+      <p class="fin-note">${money(p.balance)} at ${pct(p.apr)} with ${money(p.principalAndInterest, true)} a month toward principal and interest${p.escrow != null ? ` (escrow of ${money(p.escrow, true)} is on top)` : ""}. Interest still to pay: about ${money(p.interest)}.${p.matchesMaturity === true ? ` That matches the lender's maturity date, ${esc(monthName(p.maturity))}.` : p.matchesMaturity === false ? ` The lender's maturity date is ${esc(monthName(p.maturity))}, which doesn't match; check the balance and payment split.` : ""}</p>
+      ${payoffChart(p.yearly)}
+      <p class="trend-axis" aria-hidden="true"><span>${esc(monthLabel(p.yearly[0].month))}</span><span>${esc(monthLabel(p.yearly[p.yearly.length - 1].month))}</span></p>
+      ${p.extra.length ? table(`Paying more toward the ${p.name.toLowerCase()}`, ["Extra a month", "Paid off", "Sooner", "Interest saved"], p.extra.map((e) => `<tr><th scope="row">+${money(e.extra)}</th><td class="num">${esc(monthName(e.payoff))}</td><td class="num">${Math.floor(e.monthsSooner / 12)} yr ${e.monthsSooner % 12} mo</td><td class="num">${money(e.interestSaved)}</td></tr>`)) : ""}
+      ${more("Balance by year", table(`${p.name} balance by year`, ["Month", "Balance"], p.yearly.map((y) => `<tr><th scope="row">${esc(monthLabel(y.month))}</th><td class="num">${money(y.balance)}</td></tr>`)))}`
+      : `<p class="fin-note">${esc(p.name)}: no payoff forecast. ${esc(p.why)}.</p>`).join("")}
+    ${m.cardInterest.length ? `<h3 class="fin-h3">Card interest if balances are carried</h3>
+      <ul class="fin-list">${m.cardInterest.map((c) => `<li><strong>${esc(c.name)}</strong>: ${c.monthly != null ? `about ${money(c.monthly, true)} a month on ${money(c.balance, true)} at ${pct(c.apr)} ${badge("estimate")}` : `${money(c.balance, true)} owed, APR not recorded`}.</li>`).join("")}</ul>` : ""}
+    <p class="fin-note">No card payoff dates: card minimum payments aren't in the sheet, so a forecast would be a guess.</p>
     ${d.notes.length ? more("Debt notes from the sheet", `<ul class="fin-list">${d.notes.map((n) => `<li>${esc(n.text)} ${sheetLink(n.ref)}</li>`).join("")}</ul>`) : ""}`;
+}
+
+/** Mortgage balance by year, falling to zero. Decorative: the table repeats it. */
+function payoffChart(points) {
+  if (points.length < 2) return "";
+  const max = points[0].balance || 1;
+  const x = (i) => (i / (points.length - 1)) * 100;
+  const y = (b) => 38 - (b / max) * 34;
+  return `<svg class="fin-chart" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <line x1="0" y1="39.5" x2="100" y2="39.5" class="ch-axis"/>
+    <polygon points="0,39.5 ${points.map((p, i) => `${x(i)},${y(p.balance)}`).join(" ")} 100,39.5" class="po-area"/>
+  </svg>`;
 }
 
 // ---------- 6. Trends ----------
@@ -400,7 +625,9 @@ function renderBills(m) {
 
 // ---------- Where the numbers come from ----------
 function renderSources(m) {
-  $("fin-sources").innerHTML = more("How each number is worked out", `<dl class="fin-sources">${m.sources.map((s) => `<div>
+  $("fin-sources").innerHTML = `<h3 class="fin-h3">What money apps show that the sheet can't yet</h3>
+    <ul class="fin-list">${m.cannotShow.map((c) => `<li><strong>${esc(c.title)}:</strong> ${esc(c.text)}</li>`).join("")}</ul>
+    ${m.creditScore ? `<p class="fin-note">Credit score from the sheet: <strong>${m.creditScore.value}</strong>${m.creditScore.date ? `, ${esc(shortDate(m.creditScore.date))}` : ", undated"}. ${sheetLink(m.creditScore.ref)}</p>` : ""}` + more("How each number is worked out", `<dl class="fin-sources">${m.sources.map((s) => `<div>
     <dt>${esc(s.metric)}</dt>
     <dd><p>${esc(s.formula)}</p><p><strong>Date:</strong> ${esc(s.date)}</p><p><strong>Limits:</strong> ${esc(s.limits)}</p>${s.refs.length ? `<p>${s.refs.map((r) => sheetLink(r)).join(" · ")}</p>` : ""}</dd>
   </div>`).join("")}</dl>`) + (m.savingsNote ? more("Savings source note", `<p>${esc(m.savingsNote.text)}</p>`) : "");

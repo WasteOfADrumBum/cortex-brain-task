@@ -273,8 +273,8 @@ button, input { font: inherit; color: inherit; }
 .fin-tag { display: inline-block; margin-left: 6px; padding: 0 7px; font-size: 0.8em; font-weight: 700; color: var(--text); border: 1px solid var(--line); border-radius: 10px; }
 
 /* Overview cards */
-.fin-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 1250px) { .fin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fin-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .fin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .fin-cards { grid-template-columns: minmax(0, 1fr); } }
 .fin-card { display: flex; flex-direction: column; gap: 6px; }
 .fin-card-title { font-size: 1.02rem; font-weight: 700; color: var(--cyan-soft); }
@@ -416,6 +416,34 @@ button, input { font: inherit; color: inherit; }
 .fin-sources dt { font-weight: 700; color: #f2fcff; }
 .fin-sources dd { margin: 4px 0 0; display: flex; flex-direction: column; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .fin-more > summary::before { transition: none; } }
+
+/* How old the balances are, accounts, net worth, paychecks, budget, payoff */
+.b-old { color: var(--amber); border-style: double; border-width: 3px; }
+.fin-fresh { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: var(--radius); background: rgba(8, 22, 36, 0.8); max-width: 100ch; }
+.fin-big { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 700; line-height: 1.15; color: #f7fdff; font-variant-numeric: tabular-nums; }
+.acct-group { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.acct-note { margin-top: 4px; }
+.acct-list, .pc-slots, .pc-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; }
+.acct-list { gap: 10px; margin-top: 8px; }
+.acct-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.acct-name { font-weight: 700; color: #f2fcff; }
+.acct-amt { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.acct-meta { font-size: 0.9rem; color: var(--text); opacity: 0.92; }
+.nw-chart { display: block; width: 100%; height: auto; max-height: 170px; margin-top: 10px; }
+.nw-line { stroke: #4dd99a; stroke-width: 2; }
+.nw-gap { stroke: #4dd99a; stroke-width: 2; stroke-dasharray: 5 5; opacity: 0.8; }
+.nw-dot { fill: #f2fcff; stroke: #4dd99a; stroke-width: 2; }
+.pc-slots { gap: 16px; }
+.pc-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 8px; }
+.pc-range { font-weight: 400; font-size: 0.9rem; color: var(--text); }
+.pc-list { gap: 4px; margin-top: 8px; font-size: 0.95rem; }
+.pc-item { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 4px 0; border-bottom: 1px solid rgba(67, 217, 255, 0.1); }
+.pc-item .tl-amt { margin-left: auto; font-variant-numeric: tabular-nums; }
+.budget-cards { margin-bottom: 8px; }
+.seg-fixed { background: #3fb8e0; }
+.seg-flex { background: repeating-linear-gradient(135deg, #ffbf5e 0 6px, #8a6420 6px 12px); }
+.seg-nonmonthly { background: #b9a2ff; }
+.po-area { fill: rgba(63, 184, 224, 0.45); stroke: #3fb8e0; stroke-width: 0.6; vector-effect: non-scaling-stroke; }
 .state-mark { display: inline-block; min-width: 1em; font-weight: 800; }
 .check-yes .state-mark { color: var(--green); }
 .check-no .state-mark { color: var(--red); }

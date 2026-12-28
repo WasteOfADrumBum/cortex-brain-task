@@ -23,6 +23,7 @@
 /** @typedef {import('./types').FinAttention} FinAttention */
 
 import { amount, percent, isoDate, noteDate, nextDue } from './finance-sheet.js';
+import { buildInsights, STALE_DAYS } from './finance-insights.js';
 
 /** Words for each status, used on every figure so nothing depends on colour. */
 export const STATUS = /** @type {const} */ ({
@@ -601,18 +602,30 @@ export function buildModel(f, today) {
     { metric: complete ? 'Unallocated' : 'Unallocated in recorded plan', refs: [income.ref], formula: 'Income baseline − recorded needs and required debt − recorded wants − savings transfers from take-home.', date: 'Plan figure.', limits: 'Not money available to spend: there is no dated cash balance and no unpaid-bills ledger.' },
     { metric: 'Savings from take-home', refs: savingsRouting.map((r) => r.ref), formula: `Routing rows marked "Counts as Savings? Yes" on ${savingsRouting[0]?.ref.tab || 'the income tab'}.`, date: 'Plan figure.', limits: 'Payroll 401(k) is shown on its own; it comes out before take-home pay.' },
     { metric: 'Emergency coverage', refs: coverage.refs, formula: 'Cash counted as available ÷ monthly essentials (normal), or ÷ job-loss essentials including replacement insurance.', date: coverage.cashDate ? `${coverage.cashDateKind === 'report' ? 'Report date' : 'As of'} ${shortDate(coverage.cashDate)}; not a bank balance date.` : 'Undated.', limits: 'Excludes the bills reserve, children\'s savings and retirement.' },
-    { metric: 'Debt', refs: [f.loans[0]?.ref, f.cards[0]?.ref], formula: 'Balances, APRs and due dates as recorded on Debt & Loans; mortgage APR and principal estimate from Estimate Inputs.', date: mortgageNote?.date ? `Mortgage note dated ${shortDate(mortgageNote.date)}; card balance dates not recorded.` : 'Balance dates not recorded.', limits: 'No payoff forecasts: minimum payments and several APRs are missing.' },
+    { metric: 'Debt', refs: [f.loans[0]?.ref, f.cards[0]?.ref], formula: 'Balances, APRs and due dates as recorded on Debt & Loans; mortgage APR and principal estimate from Estimate Inputs. The mortgage payoff forecast amortizes the recorded balance at the APR with the principal + interest part of the payment from the mortgage note, and is checked against the note\'s maturity date.', date: mortgageNote?.date ? `Mortgage note dated ${shortDate(mortgageNote.date)}; card balance dates not recorded.` : 'Balance dates not recorded.', limits: 'No card payoff dates: card minimum payments and several APRs are missing. Card interest is the balance × APR ÷ 12, if the balance is carried.' },
+    { metric: 'Accounts', refs: [f.accounts[0]?.ref, f.loans[0]?.ref, f.cards[0]?.ref], formula: 'Every balance the sheet records, grouped by type: the Savings accounts table, everyday accounts that only a Savings note gives a balance for, separately kept cash, the dated retirement statement, the home value from the latest net worth record, the mortgage, open cards and device payoffs. Owner comes from the account name only.', date: `Each balance shows its own date and age: a note's date, a statement date, a "received" date or a record date. Older than ${STALE_DAYS} days is marked old.`, limits: "A sync or edit time is never shown as a balance date. Totals add snapshots from different dates; kids' savings aren't counted in household totals." },
+    { metric: 'Net worth', refs: [f.netWorth[f.netWorth.length - 1]?.ref], formula: 'The latest record on Net Worth History, its change from the record before, and what it is made of.', date: 'The record\'s reference date.', limits: 'Records cover different accounts, and long gaps have no data; the change is not investment performance.' },
+    { metric: 'Tracked bills, month against month', refs: [f.billTrends[0]?.points[0]?.ref], formula: 'Payments on Bill Trends: the latest month with any payment against the month before, compared only for services paid in both months.', date: 'Months as recorded; the current month is partial.', limits: 'Only the services Bill Trends tracks, not all spending. A blank month is no record, not $0.' },
+    { metric: 'Plan against paid', refs: [f.billTrends[0]?.points[0]?.ref, lines[0]?.ref], formula: 'Each Bill Trends service matched by name to one bill, comparing its plan amount with the last complete month paid and the average of up to six recorded months.', date: 'Last complete month before this one.', limits: 'A service that matches no bill, or more than one, has no plan figure.' },
+    { metric: 'Fixed, flexible and non-monthly', refs: [lines[0]?.ref, reserves[0]?.ref], formula: 'Household-paid bills by how often they are due: monthly bills and required debt are fixed; the spending allowance plus the sheet\'s groceries and fuel estimates are flexible; yearly and quarterly bills (as a monthly set-aside) and irregular reserves are non-monthly.', date: 'Plan figures.', limits: 'Groceries and fuel are estimates, not spending; blank reserves are unknown.' },
+    { metric: 'Subscriptions', refs: [lines[0]?.ref], formula: 'Active bills in subscription, software, streaming and membership categories, with their monthly and yearly cost, next renewal and renewal method. Possible duplicates share a distinctive word in the same category.', date: 'Due dates from the sheet.', limits: 'A possible duplicate is a prompt to check, not a finding.' },
+    { metric: 'Bills by paycheck', refs: [p.anchorRef], formula: 'Paydays predicted every pay period from the dated paystub; each window holds the bills, debt and card payments due before the next payday.', date: 'Predicted paydays and due dates.', limits: 'What is left after bills is before groceries, fuel, savings transfers and other spending; it is not cash on hand.' },
     { metric: 'Upcoming bills', refs: [lines[0]?.ref, recurringDebt[0]?.ref], formula: `The next due date of each active bill, recurring debt payment and card that isn't paid off, up to ${UPCOMING_DAYS} days ahead; due in ${SOON_DAYS} days or less is marked.`, date: 'Due dates from the sheet, not posted payments.', limits: "Card minimums aren't recorded, so card amounts are unknown. Bills with no usable due date are listed apart, not given a date." },
     { metric: 'What if I buy it?', refs: [income.ref, ...coverage.refs], formula: 'One time: taken from the cash counted for emergencies. Every month: taken from what the plan leaves unallocated, or from savings transfers; a need also raises monthly essentials.', date: 'Uses the same figures as the rest of this page.', limits: "Works out numbers in this browser only; nothing is saved and the sheet isn't changed. No savings goals are recorded, so only the 3 and 6 month runway marks are checked." },
     { metric: 'Timeline', refs: [p.anchorRef], formula: 'Due dates from the sheet; paydays predicted every pay period from the dated paystub.', date: 'Predicted and recorded dates, not posted payments.', limits: 'The sheet doesn\'t record whether a bill was paid.' },
   ].map((s) => ({ ...s, refs: s.refs.filter(Boolean) }));
 
-  return {
+  const base = {
     asOf: isoDay(now), income, commitments, unallocated: { recorded: unallocated, afterEstimates, complete, label: complete ? 'Unallocated' : 'Unallocated in recorded plan', missing },
     lines, parentLines, inAllowance, planned: f.planned, reserves, buckets, separateCash: f.separateCash, separateCashDate: f.separateCashDate,
     coverage, debt, timeline, upcomingBills, allocation, trends, attention, sources, savingsNote, reportDate,
     retirement: { verified: amount(eVerified?.value), verifiedDate: eVerifiedDate, undated: amount(eUndated?.value), payroll401k },
   };
+  // The money-app views (accounts, net worth, budget, subscriptions, paychecks, payoff) in src/finance-insights.js.
+  const insights = buildInsights(f, base, now, { priceIn, cardDue });
+  for (const a of insights.insightFlags) flag(a);
+  attention.sort((a, b) => order[a.level] - order[b.level]);
+  return { ...base, ...insights };
 }
 
 /** "2026-11-09" -> "Nov 9, 2026". */
