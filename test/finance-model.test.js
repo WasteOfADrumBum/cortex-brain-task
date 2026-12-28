@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseWorkbook, amount, noteDate, scrub, isFormulaError } from "../src/finance-sheet.js";
-import { buildModel, monthlyOf, funding, pricePeriods, priceIn, spendingTotal, isAllowance } from "../src/finance-model.js";
+import { buildModel, monthlyOf, funding, pricePeriods, priceIn, spendingTotal, isAllowance, whatIf, cardDue, UPCOMING_DAYS, SOON_DAYS } from "../src/finance-model.js";
 import { demoWorkbook, DEMO_TAB_NAMES } from "../src/demo/finance-workbook.js";
 
 const TODAY = new Date(2026, 10, 19); // Nov 19, 2026
@@ -212,4 +212,130 @@ test("note dates ignore future dates; notes lose account digits, links and long 
 test("the model never offers a 'safe to spend' figure", () => {
   const text = JSON.stringify(demoModel());
   assert.ok(!/safe to spend|can afford|spending money left/i.test(text));
+});
+
+// ---------- Upcoming bills ----------
+
+test("upcoming bills: each bill's next due date, soonest first, with the ones due within 3 days flagged", () => {
+  const f = empty();
+  f.bills = [
+    bill({ name: "Electric", due: "21", amount: 120, monthly: 120 }), // Nov 21: 2 days away
+    bill({ name: "Internet", due: "19th", amount: 60, monthly: 60 }), // today
+    bill({ name: "Streaming", kind: "Want", due: "30", amount: 15, monthly: 15, account: "Mom's Credit Card" }),
+    bill({ name: "Property Tax", frequency: "Yearly", due: "Jan 10", amount: 300 }), // 52 days away
+    bill({ name: "Club", frequency: "Yearly", due: "Mar 1", amount: 50 }), // past the horizon
+    bill({ name: "HOA", frequency: "Quarterly", due: "", amount: 75 }),
+    bill({ name: "Allowance", due: "TBD", amount: 100 }),
+  ];
+  f.loans = [{ name: "Mortgage", group: "Loans", type: "Mortgage", balance: 1000, payment: 900, frequency: "Monthly", monthly: 900, due: "1st", status: "Active", note: "", ref: { tab: "Debt & Loans", range: "A3:K3" } }];
+  f.cards = [
+    { name: "Cash Card", group: "Credit Cards", balance: 200, apr: 0.2, limit: 1000, due: "22nd", status: "Active", note: "Current balance", ref: { tab: "Debt & Loans", range: "A7:K7" } },
+    { name: "Old Card", group: "Credit Cards", balance: 0, apr: 0.2, limit: 1000, due: "9th", status: "Paid Off", note: "", ref: { tab: "Debt & Loans", range: "A8:K8" } },
+    { name: "Statement Card", group: "Credit Cards", balance: 50, apr: 0.2, limit: 1000, due: "Nov 2 (Oct 7 stmt)", status: "Active", note: "", ref: { tab: "Debt & Loans", range: "A9:K9" } },
+  ];
+  const u = buildModel(f, TODAY).upcomingBills;
+  assert.equal(u.days, UPCOMING_DAYS);
+  assert.equal(u.soonDays, SOON_DAYS);
+  assert.deepEqual(u.items.map((i) => [i.name, i.date, i.days, i.soon]), [
+    ["Internet", "2026-11-19", 0, true],
+    ["Electric", "2026-11-21", 2, true],
+    ["Cash Card", "2026-11-22", 3, true],
+    ["Streaming", "2026-11-30", 11, false],
+    ["Mortgage", "2026-12-01", 12, false],
+    ["Property Tax", "2027-01-10", 52, false],
+  ]);
+  assert.equal(u.items.filter((i) => i.name === "Mortgage").length, 1, "only the next date of each, not every repeat");
+  assert.deepEqual(u.soon, { count: 3, total: 180, unknown: 1 }, "the card's minimum isn't recorded, so it's counted as unknown, not $0");
+  assert.equal(u.total, 180 + 900 + 300, "the parent-paid bill is listed but not in the household total");
+  assert.deepEqual([u.parentCount, u.parentTotal], [1, 15]);
+  assert.equal(u.items.find((i) => i.name === "Streaming").paidFrom, "Parent's card");
+  assert.deepEqual(u.noDate.map((n) => n.name).sort(), ["Allowance", "HOA", "Statement Card"], "dateless bills are listed as gaps, never given a made-up date");
+  assert.match(u.noDate.find((n) => n.name === "Statement Card").why, /has passed/);
+});
+
+test("upcoming bills use the dated price from a note for the month they fall in", () => {
+  const f = empty();
+  f.bills = [bill({ name: "Internet", due: "21", amount: 80, monthly: 80, note: "Retention offer: Nov-Dec 2026 $125.00; Jan-Dec 2027 $80.00." })];
+  const item = buildModel(f, TODAY).upcomingBills.items[0];
+  assert.equal(item.amount, 125);
+  assert.equal(item.priceFromNote, true);
+});
+
+test("card due dates: a day repeats monthly; a month and day is one statement and isn't rolled forward", () => {
+  assert.equal(cardDue("9th", TODAY).date?.getDate(), 9);
+  assert.equal(cardDue("9th", TODAY).date?.getMonth(), 11);
+  assert.deepEqual(cardDue("Nov 2 (Oct 7 stmt)", TODAY), { lead: true, date: null });
+  assert.deepEqual(cardDue("TBD", TODAY), { lead: false, date: null });
+});
+
+test("the demo always has bills coming up and something due soon", () => {
+  const u = demoModel(new Date()).upcomingBills;
+  assert.ok(u.items.length > 0);
+  assert.ok(u.items.every((i, n) => n === 0 || u.items[n - 1].date <= i.date), "sorted by date");
+});
+
+// ---------- What if ----------
+
+/** A small model with made-up numbers for the simulator. */
+function whatIfModel() {
+  const f = empty();
+  f.incomeSources = [{ name: "Salary", type: "Salary", include: true, netPerPeriod: 2000, grossPerPeriod: 3000, netMonthly: 4000, grossMonthly: 6000, netYearly: 48000, grossYearly: 72000, ref: { tab: "Income", range: "A4:I4" } }];
+  f.bills = [bill({ name: "Rent", monthly: 2000 })];
+  f.routing = [{ account: "Savings", purpose: "Savings", perPeriod: 200, monthly: 400, savings: true, ref: { tab: "Income", range: "A9:F9" } }];
+  f.dashboard = [
+    { section: "OVERRIDE INPUTS", label: "Designated available emergency cash", value: 12000, b: "12000", c: "", d: "", e: "", ref: { tab: "Dashboard Data", range: "A5:E5" } },
+    { section: "OVERRIDE INPUTS", label: "Confirmed essential monthly costs", value: 3000, b: "3000", c: "", d: "", e: "", ref: { tab: "Dashboard Data", range: "A6:E6" } },
+    { section: "OVERRIDE INPUTS", label: "Emergency balance as-of date", value: "2026-11-01", b: "2026-11-01", c: "", d: "", e: "", ref: { tab: "Dashboard Data", range: "A7:E7" } },
+    { section: "OVERRIDE INPUTS", label: "All required debt payments included?", value: "Yes", b: "Yes", c: "", d: "", e: "", ref: { tab: "Dashboard Data", range: "A8:E8" } },
+  ];
+  f.estimates = [{ section: "BASE", label: "Job-loss essential cost", value: 4000, b: "4000", c: "", d: "", e: "", ref: { tab: "Estimate Inputs", range: "A9:E9" } }];
+  return buildModel(f, TODAY);
+}
+const effect = (r, key) => r.effects.find((e) => e.key === key);
+
+test("what if: bad amounts are refused with a message, not worked out", () => {
+  const m = whatIfModel();
+  for (const amount of [0, -5, NaN, "abc", undefined]) assert.equal(whatIf(m, { amount, when: "once" }).ok, false, String(amount));
+  assert.match(whatIf(m, { amount: 0, when: "once" }).error, /above \$0/);
+});
+
+test("what if: a one-time purchase comes out of emergency cash and shortens the runway", () => {
+  const m = whatIfModel();
+  const r = whatIf(m, { amount: 3000, when: "once" });
+  assert.ok(r.ok);
+  assert.deepEqual([effect(r, "cash").before, effect(r, "cash").after], [12000, 9000]);
+  assert.deepEqual([effect(r, "runway").before, effect(r, "runway").after], [4, 3]);
+  assert.deepEqual([effect(r, "jobLoss").before, effect(r, "jobLoss").after], [3, 2.25]);
+  assert.equal(effect(r, "share").after, 0.75);
+  assert.ok(r.notes.some((n) => /about 2 months/.test(n)), "refill time from the $1,600 a month left unallocated");
+  const big = whatIf(m, { amount: 10000, when: "once" });
+  assert.ok(big.warnings.some((w) => /below 3 months/.test(w)));
+  assert.ok(whatIf(m, { amount: 13000, when: "once" }).warnings.some((w) => /more than the cash/.test(w)));
+});
+
+test("what if: a monthly want comes out of what's unallocated and leaves the runway and savings rate alone", () => {
+  const m = whatIfModel();
+  const r = whatIf(m, { amount: 100, when: "monthly", from: "plan", need: false });
+  assert.equal(effect(r, "yearly").after, 1200);
+  assert.deepEqual([effect(r, "unallocated").before, effect(r, "unallocated").after], [1600, 1500]);
+  assert.equal(effect(r, "rate").before, effect(r, "rate").after);
+  assert.equal(effect(r, "runway"), undefined);
+});
+
+test("what if: a monthly need paid by cutting savings lowers the savings rate and the runway", () => {
+  const m = whatIfModel();
+  const r = whatIf(m, { amount: 600, when: "monthly", from: "savings", need: true });
+  assert.deepEqual([effect(r, "savings").before, effect(r, "savings").after], [400, 0]);
+  assert.deepEqual([effect(r, "rate").before, effect(r, "rate").after], [0.1, 0]);
+  assert.equal(effect(r, "unallocated").after, 1400, "the $200 the savings transfers can't cover comes out of unallocated");
+  assert.ok(r.warnings.some((w) => /more than the savings transfers/.test(w)));
+  assert.deepEqual([effect(r, "runway").before, effect(r, "runway").after], [4, 12000 / 3600]);
+});
+
+test("what if: with no essentials in the sheet the runway effect is unknown, never zero", () => {
+  const r = whatIf(buildModel(empty(), TODAY), { amount: 500, when: "once" });
+  assert.equal(effect(r, "runway").before, null);
+  assert.equal(effect(r, "runway").after, null);
+  assert.equal(effect(r, "share").after, null, "no take-home pay, so no share of it");
+  assert.ok(r.warnings.some((w) => /runway is unknown/.test(w)));
 });

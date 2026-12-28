@@ -139,6 +139,24 @@ export function spendingTotal(lines) {
   return { total: sum(counted.map((l) => l.amount)), unknown: counted.filter((l) => l.amount == null).length, excluded: lines.length - counted.length };
 }
 
+
+/**
+ * A card's next due date. "9th" repeats monthly. "Nov 2" on a monthly card is one statement's due date, not a
+ * yearly date: once it has passed, the next one simply isn't recorded (date null, lead set).
+ * @param {string} due
+ * @param {Date} now local midnight
+ */
+export function cardDue(due, now) {
+  const lead = /^([A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{1,2}(?:st|nd|rd|th)?)\b/.exec(due || '');
+  const yearless = !!lead && /^[A-Za-z]/.test(lead[1]) && !/\d{4}/.test(lead[1]);
+  const date = !lead ? null : yearless ? nextDue(`${lead[1]}, ${now.getFullYear()}`, now) : nextDue(lead[1], now);
+  return { lead: !!lead, date };
+}
+
+/** How far ahead the upcoming-bills list looks, and what counts as due soon. */
+export const UPCOMING_DAYS = 60;
+export const SOON_DAYS = 3;
+
 // ---------------------------------------------------------------------------------------------------------------
 // The model
 // ---------------------------------------------------------------------------------------------------------------
@@ -404,11 +422,7 @@ export function buildModel(f, today) {
   }
   for (const c of cards) {
     if (c.kind === 'Paid off') continue;
-    const lead = /^([A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{1,2}(?:st|nd|rd|th)?)\b/.exec(c.due || '');
-    // "9th" repeats monthly. "Nov 2" on a monthly card is one statement's due date, not a yearly date: if it has
-    // passed, the next one simply isn't recorded.
-    const yearless = lead && /^[A-Za-z]/.test(lead[1]) && !/\d{4}/.test(lead[1]);
-    const d = !lead ? null : yearless ? nextDue(`${lead[1]}, ${now.getFullYear()}`, now) : nextDue(lead[1], now);
+    const { lead, date: d } = cardDue(c.due, now);
     if (d && d <= end) items.push({ date: isoDay(d), kind: 'card', name: c.name, amount: null, amountStatus: /** @type {FinStatus} */ ('unknown'), dateKind: 'due', account: 'Card', status: 'Minimum not recorded', source: 'No source date', ref: c.ref });
     else if (!d) undated.push({ name: c.name, amount: null, frequency: 'Monthly', why: lead ? 'Due date in the sheet has passed; next date not recorded' : 'No due date in the sheet', ref: c.ref });
   }
@@ -428,6 +442,47 @@ export function buildModel(f, today) {
     from: isoDay(now), to: isoDay(end), items, undated, posted,
     outKnown: sum(outgoing.map((i) => i.amount)), outUnknown: outgoing.filter((i) => i.amount == null).length,
     paydays: items.filter((i) => i.kind === 'payday').length,
+  };
+
+  // ----- Upcoming bills (next due date of each bill, debt and card, up to UPCOMING_DAYS ahead) -----
+  const upEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + UPCOMING_DAYS);
+  const daysTo = (/** @type {Date} */ d) => Math.round((midnight(d).getTime() - now.getTime()) / 864e5);
+  const upItems = [];
+  const upNoDate = [];
+  for (const l of lines) {
+    const d = l.due ? nextDue(l.due, now) : null;
+    if (!d) { upNoDate.push({ name: l.name, amount: l.amount, frequency: l.frequency, why: !l.due ? 'No due date in the sheet' : /\d{4}/.test(l.due) ? `Its one date in the sheet (${l.due}) has passed` : `Due date "${l.due}" isn't a date`, ref: l.ref }); continue; }
+    if (d > upEnd) continue;
+    const price = priceIn(l, ym(d));
+    upItems.push({
+      date: isoDay(d), days: daysTo(d), kind: 'bill', name: l.name, group: l.section, frequency: l.frequency,
+      amount: price.amount, amountStatus: /** @type {FinStatus} */ (price.amount == null ? (price.source === 'conflict' ? 'conflict' : 'unknown') : 'recorded'),
+      priceFromNote: price.source === 'note', parent: l.funding === 'parent', paidFrom: fundLabel(l), ref: l.ref,
+    });
+  }
+  for (const l of recurringDebt) {
+    const d = l.due ? nextDue(l.due, now) : null;
+    if (!d) { upNoDate.push({ name: l.name, amount: l.monthly, frequency: l.frequency, why: l.due ? `Due "${l.due}"` : 'No due date in the sheet', ref: l.ref }); continue; }
+    if (d > upEnd) continue;
+    upItems.push({ date: isoDay(d), days: daysTo(d), kind: 'debt', name: l.name, group: 'Debt', frequency: l.frequency, amount: l.monthly, amountStatus: /** @type {FinStatus} */ ('recorded'), priceFromNote: false, parent: false, paidFrom: 'Not recorded', ref: l.ref });
+  }
+  for (const c of cards) {
+    if (c.kind === 'Paid off') continue;
+    const { lead, date: d } = cardDue(c.due, now);
+    if (!d) { upNoDate.push({ name: c.name, amount: null, frequency: 'Monthly', why: lead ? 'Due date in the sheet has passed; next date not recorded' : 'No due date in the sheet', ref: c.ref }); continue; }
+    if (d > upEnd) continue;
+    upItems.push({ date: isoDay(d), days: daysTo(d), kind: 'card', name: c.name, group: 'Credit card', frequency: 'Monthly', amount: null, amountStatus: /** @type {FinStatus} */ ('unknown'), priceFromNote: false, parent: false, paidFrom: 'Card payment', ref: c.ref });
+  }
+  upItems.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+  const upSoon = upItems.filter((i) => i.days <= SOON_DAYS);
+  const householdKnown = (/** @type {typeof upItems} */ xs) => sum(xs.filter((i) => !i.parent).map((i) => i.amount));
+  const upcomingBills = {
+    from: isoDay(now), to: isoDay(upEnd), days: UPCOMING_DAYS, soonDays: SOON_DAYS,
+    items: upItems.map((i) => ({ ...i, soon: i.days <= SOON_DAYS })),
+    soon: { count: upSoon.length, total: householdKnown(upSoon), unknown: upSoon.filter((i) => i.amount == null).length },
+    total: householdKnown(upItems), unknown: upItems.filter((i) => i.amount == null).length,
+    parentTotal: sum(upItems.filter((i) => i.parent).map((i) => i.amount)), parentCount: upItems.filter((i) => i.parent).length,
+    noDate: upNoDate,
   };
 
   // ----- Allocation -----
@@ -547,13 +602,15 @@ export function buildModel(f, today) {
     { metric: 'Savings from take-home', refs: savingsRouting.map((r) => r.ref), formula: `Routing rows marked "Counts as Savings? Yes" on ${savingsRouting[0]?.ref.tab || 'the income tab'}.`, date: 'Plan figure.', limits: 'Payroll 401(k) is shown on its own; it comes out before take-home pay.' },
     { metric: 'Emergency coverage', refs: coverage.refs, formula: 'Cash counted as available ÷ monthly essentials (normal), or ÷ job-loss essentials including replacement insurance.', date: coverage.cashDate ? `${coverage.cashDateKind === 'report' ? 'Report date' : 'As of'} ${shortDate(coverage.cashDate)}; not a bank balance date.` : 'Undated.', limits: 'Excludes the bills reserve, children\'s savings and retirement.' },
     { metric: 'Debt', refs: [f.loans[0]?.ref, f.cards[0]?.ref], formula: 'Balances, APRs and due dates as recorded on Debt & Loans; mortgage APR and principal estimate from Estimate Inputs.', date: mortgageNote?.date ? `Mortgage note dated ${shortDate(mortgageNote.date)}; card balance dates not recorded.` : 'Balance dates not recorded.', limits: 'No payoff forecasts: minimum payments and several APRs are missing.' },
+    { metric: 'Upcoming bills', refs: [lines[0]?.ref, recurringDebt[0]?.ref], formula: `The next due date of each active bill, recurring debt payment and card that isn't paid off, up to ${UPCOMING_DAYS} days ahead; due in ${SOON_DAYS} days or less is marked.`, date: 'Due dates from the sheet, not posted payments.', limits: "Card minimums aren't recorded, so card amounts are unknown. Bills with no usable due date are listed apart, not given a date." },
+    { metric: 'What if I buy it?', refs: [income.ref, ...coverage.refs], formula: 'One time: taken from the cash counted for emergencies. Every month: taken from what the plan leaves unallocated, or from savings transfers; a need also raises monthly essentials.', date: 'Uses the same figures as the rest of this page.', limits: "Works out numbers in this browser only; nothing is saved and the sheet isn't changed. No savings goals are recorded, so only the 3 and 6 month runway marks are checked." },
     { metric: 'Timeline', refs: [p.anchorRef], formula: 'Due dates from the sheet; paydays predicted every pay period from the dated paystub.', date: 'Predicted and recorded dates, not posted payments.', limits: 'The sheet doesn\'t record whether a bill was paid.' },
   ].map((s) => ({ ...s, refs: s.refs.filter(Boolean) }));
 
   return {
     asOf: isoDay(now), income, commitments, unallocated: { recorded: unallocated, afterEstimates, complete, label: complete ? 'Unallocated' : 'Unallocated in recorded plan', missing },
     lines, parentLines, inAllowance, planned: f.planned, reserves, buckets, separateCash: f.separateCash, separateCashDate: f.separateCashDate,
-    coverage, debt, timeline, allocation, trends, attention, sources, savingsNote, reportDate,
+    coverage, debt, timeline, upcomingBills, allocation, trends, attention, sources, savingsNote, reportDate,
     retirement: { verified: amount(eVerified?.value), verifiedDate: eVerifiedDate, undated: amount(eUndated?.value), payroll401k },
   };
 }
@@ -568,4 +625,90 @@ export function money(/** @type {number | null | undefined} */ n) {
   if (n == null) return 'unknown';
   const big = Math.abs(n) >= 1000;
   return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2 });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// What if: how one purchase would move the plan. Reads the model only; nothing is saved or sent anywhere.
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * @typedef {{ amount: number, when: 'once' | 'monthly', from?: 'plan' | 'savings', need?: boolean }} WhatIfInput
+ * @typedef {{ key: string, label: string, unit: 'money' | 'months' | 'percent', before: number | null, after: number | null, status: FinStatus, note: string }} WhatIfEffect
+ */
+
+/**
+ * The effect of one purchase on the figures the page already shows. A one-time purchase comes out of the cash
+ * counted for emergencies. A monthly cost comes out of what the plan leaves unallocated, or out of the savings
+ * transfers from take-home pay; if it's a need it also raises the monthly essentials the runway divides by.
+ * Unknown inputs give unknown results, never zero.
+ * @param {ReturnType<typeof buildModel>} m
+ * @param {WhatIfInput} input
+ * @returns {{ ok: false, error: string } | { ok: true, input: Required<WhatIfInput>, effects: WhatIfEffect[], warnings: string[], notes: string[] }}
+ */
+export function whatIf(m, input) {
+  const amt = Number(input?.amount);
+  if (!Number.isFinite(amt) || amt <= 0) return { ok: false, error: 'Enter an amount above $0.' };
+  if (amt > 10_000_000) return { ok: false, error: 'Enter an amount under $10,000,000.' };
+  const when = input.when === 'monthly' ? 'monthly' : 'once';
+  const from = when === 'monthly' && input.from === 'savings' ? 'savings' : 'plan';
+  const need = when === 'monthly' && !!input.need;
+  const cov = m.coverage;
+  const u = m.unallocated;
+  const net = m.income.net;
+  const minus = (/** @type {number | null} */ a, /** @type {number} */ b) => (a == null ? null : a - b);
+  const runway = (/** @type {number | null} */ c, /** @type {number | null} */ e) => (c != null && e != null && e > 0 ? c / e : null);
+  /** @type {WhatIfEffect[]} */
+  const effects = [];
+  const warnings = [];
+  const notes = [];
+  const covStatus = /** @type {FinStatus} */ (cov.valid ? (cov.confirmed ? 'confirmed' : 'estimate') : 'unknown');
+
+  if (when === 'once') {
+    const cashAfter = minus(cov.cash, amt);
+    effects.push({ key: 'cash', label: 'Cash counted for emergencies', unit: 'money', before: cov.cash, after: cashAfter, status: cov.cashStatus, note: 'Paid out of this cash.' });
+    effects.push({ key: 'runway', label: 'Emergency runway, normal months', unit: 'months', before: cov.normal, after: runway(cashAfter, cov.essentials), status: covStatus, note: '' });
+    effects.push({ key: 'jobLoss', label: 'Emergency runway, job loss', unit: 'months', before: cov.jobLoss, after: runway(cashAfter, cov.jobLossEssentials), status: cov.jobLoss == null ? 'unknown' : 'estimate', note: '' });
+    effects.push({ key: 'share', label: 'Share of one month of take-home', unit: 'percent', before: null, after: net ? amt / net : null, status: m.income.status, note: '' });
+    const spare = u.afterEstimates ?? u.recorded;
+    if (spare != null && spare > 0) notes.push(`Refilling it from what the plan leaves unallocated (${money(spare)} a month${u.afterEstimates != null ? ', after sheet estimates' : ''}) would take about ${Math.ceil(amt / spare)} ${Math.ceil(amt / spare) === 1 ? 'month' : 'months'}.`);
+    else if (spare != null) notes.push('The plan leaves nothing unallocated each month, so the plan has no room to refill it.');
+    if (cashAfter != null && cashAfter < 0) warnings.push(`That's ${money(-cashAfter)} more than the cash counted for emergencies.`);
+    if (cov.cash == null) warnings.push('The sheet has no cash amount counted for emergencies, so the effect on savings is unknown.');
+    if (cov.essentials == null) warnings.push('The sheet has no monthly essentials, so the effect on the emergency runway is unknown.');
+  } else {
+    const yearly = amt * 12;
+    effects.push({ key: 'yearly', label: 'Cost over a year', unit: 'money', before: null, after: yearly, status: 'computed', note: '' });
+    const savings = m.allocation.recorded.savings;
+    const fromSavings = from === 'savings' ? Math.min(amt, Math.max(0, savings)) : 0;
+    const fromPlan = amt - fromSavings;
+    if (from === 'savings') {
+      effects.push({ key: 'savings', label: 'Savings from take-home a month', unit: 'money', before: savings, after: savings - fromSavings, status: 'recorded', note: 'Savings transfers cut to pay for it.' });
+      if (fromPlan > 0) warnings.push(`It's ${money(fromPlan)} a month more than the savings transfers; the rest comes out of what's unallocated.`);
+    }
+    effects.push({ key: 'rate', label: 'Saved from take-home', unit: 'percent', before: m.allocation.savingsRate, after: net ? (savings - fromSavings) / net : null, status: 'recorded', note: from === 'savings' ? '' : 'Unchanged: it comes out of what is unallocated.' });
+    effects.push({ key: 'unallocated', label: u.label, unit: 'money', before: u.recorded, after: minus(u.recorded, fromPlan), status: u.complete ? 'recorded' : 'unknown', note: u.complete ? '' : 'The recorded plan is incomplete.' });
+    if (u.afterEstimates != null) {
+      const after = u.afterEstimates - fromPlan;
+      effects.push({ key: 'afterEstimates', label: 'Unallocated after sheet estimates', unit: 'money', before: u.afterEstimates, after, status: 'estimate', note: '' });
+      if (after < 0 && u.afterEstimates >= 0) warnings.push('With the sheet estimates, the plan would spend more than take-home pay each month.');
+      else if (after < 0) warnings.push('With the sheet estimates, the plan already spends more than take-home pay; this adds to it.');
+    }
+    if (need) {
+      const ess = cov.essentials == null ? null : cov.essentials + amt;
+      const jobEss = cov.jobLossEssentials == null ? null : cov.jobLossEssentials + amt;
+      effects.push({ key: 'runway', label: 'Emergency runway, normal months', unit: 'months', before: cov.normal, after: runway(cov.cash, ess), status: covStatus, note: 'A need raises monthly essentials.' });
+      effects.push({ key: 'jobLoss', label: 'Emergency runway, job loss', unit: 'months', before: cov.jobLoss, after: runway(cov.cash, jobEss), status: cov.jobLoss == null ? 'unknown' : 'estimate', note: '' });
+    } else {
+      notes.push("A want doesn't change the emergency runway, which counts essentials only.");
+    }
+  }
+  const run = effects.find((e) => e.key === 'runway');
+  if (run && run.before != null && run.after != null) {
+    for (const mark of [6, 3]) {
+      if (run.before >= mark && run.after < mark) { warnings.push(`The normal-month runway drops below ${mark} months.`); break; }
+    }
+  }
+  notes.push('The sheet has no savings goals, so only the 3 and 6 month emergency marks are checked.');
+  notes.push('Nothing is saved: this only works out numbers in this browser, and the sheet is not changed.');
+  return { ok: true, input: { amount: amt, when, from, need }, effects, warnings, notes };
 }

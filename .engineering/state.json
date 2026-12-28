@@ -1,32 +1,32 @@
 {
   "stateVersion": 1,
-  "revision": 10,
-  "checkpointId": "cp-2026-12-19-security-audit-fixes",
+  "revision": 11,
+  "checkpointId": "cp-2026-12-28-finances-whatif-upcoming",
   "projectId": "cortex",
   "repository": "https://github.com/WasteOfADrumBum/cortex-brain-task",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
   "recorded": {
     "branch": "main",
     "commit": "8b58e2c67fac57519117c49dff65370f0fd61183",
-    "recordedAt": "2026-12-19T19:37:17Z"
+    "recordedAt": "2026-12-28T02:11:01.799Z"
   },
   "development": {
-    "milestone": "Cortex 2.0 sign-off and security hardening",
+    "milestone": "Cortex 2.0 sign-off and Finances additions",
     "activeTask": {
-      "id": "security-audit-2026-12",
-      "title": "Security audit fixes: dead finance routes, secret scan, script CSP, private file ids, server-side sign-in"
+      "id": "finances-whatif-upcoming",
+      "title": "Finances: what-if purchase simulator and upcoming-bills view"
     },
-    "workingBranch": null,
+    "workingBranch": "feat/finances-what-if-upcoming",
     "activePr": null,
     "lastCompleted": [
-      "PR #50 (Finances read the P&L sheet honestly) merged 2026-11-19; PRs #51 to #57 merged since (AI standards, security headers and Dependabot, dependency bumps, concurrent approval decisions).",
-      "Opened PRs: #58 removes /api/finance and /api/ingest/finance; #59 adds a pinned gitleaks scan to CI; #60 sets script-src 'self'; #62 server-side Google sign-in with a session cookie; #63 moves Drive file ids out of config.js (built on #62); plus this housekeeping PR (SECURITY.md, checkpoint, ROADMAP)."
+      "PRs #58, #59, #60, #61, #62, #64 to #68 merged between 2026-12-19 and 2026-12-26 (GitHub checked 2026-12-28).",
+      "Finances: Upcoming bills (next due date of each bill, debt and card for 60 days, due within 3 days marked) and What if I buy it? (one-time or monthly purchase against cash, runway, savings rate and the monthly plan; nothing saved). Model in src/finance-model.js (whatIf, cardDue, upcomingBills), tests in test/finance-model.test.js, axe run now covers the form's error and result states."
     ],
     "inProgress": [
-      "PRs #58, #59, #60, #62, #63 and this housekeeping PR wait for Joshua Small's review and merge.",
-      "Cortex 2.0 release attestation (the Hub's 19 gates) waits for Joshua Small."
+      "PR #63 (Drive file ids out of config.js) is open and waits for the CORTEX_* file id variables in Vercel.",
+      "Cortex 2.0 release attestation (the Hub's gates) waits for Joshua Small."
     ],
-    "nextAction": "Joshua Small sets the Vercel variables listed in #62 and #63, then reviews and merges #58, #59, #60, #62, then #63 (only after the CORTEX_* file id variables exist), then this PR. After that, sign in again on each device and remove DASH_KEY and ALLOW_DASH_KEY."
+    "nextAction": "Joshua Small checks the new Upcoming bills and What if panels on the live Finances tab with his own sheet, sets the CORTEX_* file id variables in Vercel before #63 merges, and posts the 2.0 attestation."
   },
   "decisions": {
     "made": [
@@ -68,7 +68,7 @@
       "tool": "Claude Code",
       "model": "claude-opus-5-5"
     },
-    "checkpointedAt": "2026-12-19T19:37:17Z",
+    "checkpointedAt": "2026-12-28T02:11:01.799Z",
     "unfinished": [
       "Owner decision: make the repo private or scrub git history (the old file ids and tab names remain in history).",
       "ROADMAP open questions for Joshua: Vault legend words, News sources for two categories, briefing time, Muse check."

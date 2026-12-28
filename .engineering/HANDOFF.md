@@ -1,10 +1,10 @@
-<!-- generated from .engineering/state.json (revision 10) -->
+<!-- generated from .engineering/state.json (revision 11) -->
 
 # Handoff: cortex
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 10, `cp-2026-12-19-security-audit-fixes`, 2026-12-19T19:37:17Z by Claude Code (claude-opus-5-5)
+- Checkpoint: revision 11, `cp-2026-12-28-finances-whatif-upcoming`, 2026-12-28T02:11:01.799Z by Claude Code (claude-opus-5-5)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 

@@ -4,7 +4,8 @@
 // and every figure carries a word for its status (Recorded plan, Estimate, Confirmed, Unknown, Conflict), so
 // nothing depends on colour. Charts repeat numbers that are also written out or in a table.
 import { loadSheetFinance } from "/finance-source.js";
-import { buildModel, STATUS, shortDate } from "/src/finance-model.js";
+import { buildModel, whatIf, STATUS, shortDate } from "/src/finance-model.js";
+import { amount as parseAmount } from "/src/finance-sheet.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -13,13 +14,15 @@ const money = (n, cents = false) => (n == null ? "Unknown" : n.toLocaleString("e
 const signed = (n) => (n == null ? "Unknown" : n < 0 ? `−${money(-n)}` : money(n));
 const pct = (f) => (f == null ? "Unknown" : `${Math.round(f * 1000) / 10}%`);
 const monthsText = (n) => (n == null ? "Unknown" : `${(Math.round(n * 10) / 10).toFixed(1)} months`);
-const SECTIONS = ["fin-overview", "fin-attention", "fin-timeline", "fin-allocation", "fin-safety", "fin-debt", "fin-trends", "fin-bills", "fin-sources"];
+const SECTIONS = ["fin-overview", "fin-upcoming", "fin-whatif", "fin-attention", "fin-timeline", "fin-allocation", "fin-safety", "fin-debt", "fin-trends", "fin-bills", "fin-sources"];
 const ICON = { confirmed: "✓", recorded: "•", reported: "•", estimate: "≈", unknown: "?", conflict: "!", computed: "=" };
 
 /** A status word with a shape, never colour alone. */
 const badge = (status, text = STATUS[status]) => `<span class="fin-badge b-${esc(status)}"><span aria-hidden="true">${ICON[status] || "•"}</span> ${esc(text)}</span>`;
 
 let ctx = { url: "", gids: {} };
+/** The model the what-if form works from; null until the sheet has been read. */
+let current = null;
 /** A link to a tab and range in the sheet: "Recurring Expenses, row 7". */
 function sheetLink(ref, text) {
   if (!ref) return "";
@@ -47,6 +50,7 @@ async function load(fresh = false) {
   const r = await loadSheetFinance({ fresh });
   $("btn-refresh").disabled = false;
   if ("message" in r) {
+    current = null;
     // A failed read shows the reason everywhere. Sample numbers are never swapped in.
     $("fin-updated").textContent = r.message;
     for (const id of SECTIONS) $(id).innerHTML = `<p class="panel-note">${esc(r.message)}</p>`;
@@ -55,6 +59,7 @@ async function load(fresh = false) {
   try {
     render(r.result);
   } catch (e) {
+    current = null;
     const msg = `The sheet was read, but Cortex couldn't work out the numbers (${e.message}). Nothing is shown, so a partial result isn't mistaken for the whole.`;
     $("fin-updated").textContent = msg;
     for (const id of SECTIONS) $(id).innerHTML = `<p class="panel-note">${esc(msg)}</p>`;
@@ -71,7 +76,10 @@ function render({ finance: f, modifiedTime, url, name, gids }) {
   const m = buildModel(f, today);
   const missingTabs = f.missing.length ? ` Couldn't find ${f.missing.length === 1 ? "the tab" : "these tabs"}: ${f.missing.join(", ")}, so those parts are empty.` : "";
   $("fin-updated").innerHTML = `From <strong>${esc(name)}</strong>${modifiedTime ? `, edited ${esc(Brain.ago(modifiedTime))}` : ""}. An edit time is when the file changed, not when balances were checked.${esc(missingTabs)}`;
+  current = m;
   renderOverview(m);
+  renderUpcoming(m, start);
+  renderWhatIf();
   renderAttention(m);
   renderTimeline(m, start);
   renderAllocation(m);
@@ -123,6 +131,82 @@ function renderOverview(m) {
     ] : ["Needs a cash amount and monthly essentials in the sheet."])}
   </ul>`;
 }
+
+// ---------- Upcoming bills ----------
+const UP_KIND = { bill: "Bill", debt: "Debt payment", card: "Card payment" };
+const inDays = (n) => (n === 0 ? "Due today" : n === 1 ? "Due tomorrow" : `Due in ${n} days`);
+function renderUpcoming(m, today) {
+  const u = m.upcomingBills;
+  const row = (i) => `<li class="tl-item up-item${i.soon ? " up-soon" : ""}">
+    <span class="tl-when">${esc(when(i.date, today))}</span>
+    <span class="tl-name">${esc(i.name)}</span>
+    <span class="tl-amt">${i.amount != null ? money(i.amount, true) : "No amount"}</span>
+    <span class="tl-meta">${i.soon ? `<span class="fin-badge b-soon"><span aria-hidden="true">!</span> ${esc(inDays(i.days))}</span>` : esc(inDays(i.days))} · ${esc(i.kind === "bill" ? i.group : UP_KIND[i.kind])}${i.frequency ? `, ${esc(i.frequency.toLowerCase())}` : ""} · From ${esc(i.paidFrom || "not recorded")}${i.priceFromNote ? " · Price from the note" : ""}${i.kind === "card" ? " · Minimum not recorded" : ""} · ${sheetLink(i.ref, "Sheet")}</span>
+  </li>`;
+  const top = u.items.slice(0, 8);
+  const rest = u.items.slice(8);
+  const soonText = u.soon.count
+    ? `<strong>${u.soon.count} due in the next ${u.soonDays} days</strong>: ${money(u.soon.total, true)}${u.soon.unknown ? `, plus ${u.soon.unknown} with no amount` : ""}.`
+    : `Nothing is due in the next ${u.soonDays} days.`;
+  $("fin-upcoming").innerHTML = `
+    <p class="fin-lead">${soonText}</p>
+    <p class="fin-note">Next ${u.days} days: ${u.items.length} ${u.items.length === 1 ? "payment" : "payments"}, <strong>${money(u.total, true)}</strong> from household money${u.unknown ? `, plus ${u.unknown} with no amount` : ""}.${u.parentCount ? ` ${money(u.parentTotal, true)} more is on a parent's card.` : ""} Due dates come from the sheet; it doesn't record what's been paid.</p>
+    ${u.items.length ? `<ol class="tl">${top.map(row).join("")}</ol>${rest.length ? more(`Show ${rest.length} more`, `<ol class="tl" start="${top.length + 1}">${rest.map(row).join("")}</ol>`) : ""}` : `<p class="panel-note">Nothing with a due date in the next ${u.days} days.</p>`}
+    ${u.noDate.length ? more(`No usable due date in the sheet (${u.noDate.length})`, `<p class="fin-note">These aren't in the list above. Add a due date in the sheet to see them here.</p><ul class="fin-list">${u.noDate.map((x) => `<li><strong>${esc(x.name)}</strong>${x.amount != null ? `, ${money(x.amount, true)}` : ""} (${esc(x.frequency || "how often not recorded")}): ${esc(x.why)}. ${sheetLink(x.ref)}</li>`).join("")}</ul>`) : ""}`;
+}
+
+// ---------- What if ----------
+const form = $("whatif-form");
+const amountInput = $("wi-amount");
+const amountError = $("wi-amount-error");
+/** A figure in its unit; percent changes are in points. */
+function fmt(unit, n) {
+  if (n == null) return "Unknown";
+  if (unit === "months") return monthsText(n);
+  if (unit === "percent") return pct(n);
+  return signed(n);
+}
+function change(e) {
+  if (e.before == null || e.after == null) return "–";
+  const d = e.after - e.before;
+  if (Math.abs(d) < 0.0005) return "No change";
+  const sign = d < 0 ? "−" : "+";
+  if (e.unit === "months") return `${sign}${(Math.round(Math.abs(d) * 10) / 10).toFixed(1)} months`;
+  if (e.unit === "percent") return `${sign}${Math.round(Math.abs(d) * 1000) / 10} points`;
+  return `${sign}${money(Math.abs(d))}`;
+}
+function showAmountError(text) {
+  amountError.textContent = text;
+  amountError.hidden = !text;
+  if (text) amountInput.setAttribute("aria-invalid", "true");
+  else amountInput.removeAttribute("aria-invalid");
+}
+function readForm() {
+  const data = new FormData(form);
+  return { amount: parseAmount(String(data.get("amount") || "").trim()), when: data.get("when") === "monthly" ? "monthly" : "once", from: data.get("from") === "savings" ? "savings" : "plan", need: data.get("need") === "on" };
+}
+function syncMonthly() { $("wi-monthly").hidden = new FormData(form).get("when") !== "monthly"; }
+/** Draws the result for what's in the form; a blank form shows nothing. */
+function renderWhatIf({ announce = false, focus = false } = {}) {
+  const out = $("fin-whatif");
+  if (!current) { out.innerHTML = '<p class="panel-note">The sheet needs to load before a purchase can be checked.</p>'; return; }
+  if (!amountInput.value.trim()) { out.innerHTML = ""; return; }
+  const input = readForm();
+  const r = whatIf(current, input);
+  if (!r.ok) { showAmountError(r.error); out.innerHTML = ""; if (focus) amountInput.focus(); return; }
+  showAmountError("");
+  const i = r.input;
+  const what = i.when === "once" ? `A one-time ${money(i.amount, true)} purchase` : `${money(i.amount, true)} a month${i.need ? ", as a need" : ", as a want"}${i.from === "savings" ? ", paid by saving less" : ""}`;
+  const rows = r.effects.map((e) => `<tr><th scope="row">${esc(e.label)} ${badge(e.status)}${e.note ? `<span class="wi-row-note">${esc(e.note)}</span>` : ""}</th><td class="num">${e.before == null && (e.key === "share" || e.key === "yearly") ? "–" : fmt(e.unit, e.before)}</td><td class="num">${fmt(e.unit, e.after)}</td><td class="num">${esc(change(e))}</td></tr>`);
+  out.innerHTML = `<h3 class="fin-h3">${esc(what)}</h3>
+    ${r.warnings.length ? `<ul class="wi-warnings">${r.warnings.map((w) => `<li><span class="wi-warn-mark" aria-hidden="true">!</span> <strong>Heads up:</strong> ${esc(w)}</li>`).join("")}</ul>` : ""}
+    ${table(`Effect of ${what}`, ["Figure", "Now", "After", "Change"], rows)}
+    <ul class="fin-list">${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
+  if (announce) $("wi-status").textContent = `${what}: ${r.warnings.length ? `${r.warnings.length} ${r.warnings.length === 1 ? "thing" : "things"} to note. ` : ""}Results are below the form.`;
+}
+form.addEventListener("submit", (ev) => { ev.preventDefault(); if (!amountInput.value.trim()) { showAmountError("Enter an amount above $0."); amountInput.focus(); return; } renderWhatIf({ announce: true, focus: true }); });
+form.addEventListener("change", (ev) => { syncMonthly(); if (ev.target !== amountInput && amountInput.value.trim() && amountInput.getAttribute("aria-invalid") !== "true") renderWhatIf({ announce: true }); });
+form.addEventListener("reset", () => { setTimeout(() => { syncMonthly(); showAmountError(""); $("fin-whatif").innerHTML = ""; $("wi-status").textContent = "Cleared."; }); });
 
 // ---------- 7. Needs attention ----------
 const KIND = { missing: "Missing", conflict: "Conflict", undated: "Undated", unresolved: "Unresolved", change: "Coming up" };
