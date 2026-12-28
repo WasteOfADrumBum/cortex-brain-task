@@ -1,28 +1,27 @@
-<!-- generated from .engineering/state.json (revision 11); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 12); edit state.json through a checkpoint, not this file -->
 
 # cortex: development status
 
 All values are **agent-reported**, not independently verified. Check GitHub before relying on them.
 
-- Milestone: Cortex 2.0 sign-off and Finances additions
-- Active task: finances-whatif-upcoming: Finances: what-if purchase simulator and upcoming-bills view
-- Branch: `feat/finances-what-if-upcoming`
-- Recorded commit: `8b58e2c` on `main`
-- Last checkpoint: 2026-12-28T02:11:01.799Z by Claude Code
+- Milestone: Cortex 2.0 live; owner sign-off pending
+- Active task: none recorded
+- Branch: `main` · PR #63
+- Recorded commit: `c6fcad2` on `main`
+- Last checkpoint: 2026-12-28T16:14:09Z by Claude Code
 
 ## Next action
 
-Joshua Small checks the new Upcoming bills and What if panels on the live Finances tab with his own sheet, sets the CORTEX_* file id variables in Vercel before #63 merges, and posts the 2.0 attestation.
+Joshua Small checks the Upcoming bills and What if panels with his own sheet, sets the CORTEX_* file id variables in Vercel so #63 can merge, and posts the 2.0 attestation (Hub PR #297).
 
 ## Completed
 
-- PRs #58, #59, #60, #61, #62, #64 to #68 merged between 2026-12-19 and 2026-12-26 (GitHub checked 2026-12-28).
-- Finances: Upcoming bills (next due date of each bill, debt and card for 60 days, due within 3 days marked) and What if I buy it? (one-time or monthly purchase against cash, runway, savings rate and the monthly plan; nothing saved). Model in src/finance-model.js (whatIf, cardDue, upcomingBills), tests in test/finance-model.test.js, axe run now covers the form's error and result states.
+- PR #69 (2026-12-28): Finances upcoming bills and a what-if purchase check, merged
+- PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)
 
 ## In progress
 
-- PR #63 (Drive file ids out of config.js) is open and waits for the CORTEX_* file id variables in Vercel.
-- Cortex 2.0 release attestation (the Hub's gates) waits for Joshua Small.
+- PR #63 (Drive file ids out of config.js) open; must not merge before the CORTEX_* variables are set in Vercel
 
 ## Tests (agent-reported)
 
