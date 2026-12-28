@@ -1,28 +1,28 @@
-<!-- generated from .engineering/state.json (revision 10); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 11); edit state.json through a checkpoint, not this file -->
 
 # cortex: development status
 
 All values are **agent-reported**, not independently verified. Check GitHub before relying on them.
 
-- Milestone: Cortex 2.0 sign-off and security hardening
-- Active task: security-audit-2026-12: Security audit fixes: dead finance routes, secret scan, script CSP, private file ids, server-side sign-in
-- Branch: unknown
+- Milestone: Cortex 2.0 sign-off and Finances additions
+- Active task: finances-whatif-upcoming: Finances: what-if purchase simulator and upcoming-bills view
+- Branch: `feat/finances-what-if-upcoming`
 - Recorded commit: `8b58e2c` on `main`
-- Last checkpoint: 2026-12-19T19:37:17Z by Claude Code
+- Last checkpoint: 2026-12-28T02:11:01.799Z by Claude Code
 
 ## Next action
 
-Joshua Small sets the Vercel variables listed in #62 and #63, then reviews and merges #58, #59, #60, #62, then #63 (only after the CORTEX_* file id variables exist), then this PR. After that, sign in again on each device and remove DASH_KEY and ALLOW_DASH_KEY.
+Joshua Small checks the new Upcoming bills and What if panels on the live Finances tab with his own sheet, sets the CORTEX_* file id variables in Vercel before #63 merges, and posts the 2.0 attestation.
 
 ## Completed
 
-- PR #50 (Finances read the P&L sheet honestly) merged 2026-11-19; PRs #51 to #57 merged since (AI standards, security headers and Dependabot, dependency bumps, concurrent approval decisions).
-- Opened PRs: #58 removes /api/finance and /api/ingest/finance; #59 adds a pinned gitleaks scan to CI; #60 sets script-src 'self'; #62 server-side Google sign-in with a session cookie; #63 moves Drive file ids out of config.js (built on #62); plus this housekeeping PR (SECURITY.md, checkpoint, ROADMAP).
+- PRs #58, #59, #60, #61, #62, #64 to #68 merged between 2026-12-19 and 2026-12-26 (GitHub checked 2026-12-28).
+- Finances: Upcoming bills (next due date of each bill, debt and card for 60 days, due within 3 days marked) and What if I buy it? (one-time or monthly purchase against cash, runway, savings rate and the monthly plan; nothing saved). Model in src/finance-model.js (whatIf, cardDue, upcomingBills), tests in test/finance-model.test.js, axe run now covers the form's error and result states.
 
 ## In progress
 
-- PRs #58, #59, #60, #62, #63 and this housekeeping PR wait for Joshua Small's review and merge.
-- Cortex 2.0 release attestation (the Hub's 19 gates) waits for Joshua Small.
+- PR #63 (Drive file ids out of config.js) is open and waits for the CORTEX_* file id variables in Vercel.
+- Cortex 2.0 release attestation (the Hub's gates) waits for Joshua Small.
 
 ## Tests (agent-reported)
 

@@ -41,9 +41,8 @@ try {
         (window.__csp ||= []).push(`${e.violatedDirective} blocked ${e.blockedURI || "inline code"}`);
       });
     });
-    for (const p of pages) {
-      errors.length = 0;
-      await page.goto(base + p, { waitUntil: "networkidle" });
+    /** Runs axe on the page as it is now and prints the result under `label`. */
+    const scan = async (/** @type {string} */ label) => {
       // @ts-ignore set by the init script above
       errors.push(...(await page.evaluate(() => window.__csp || [])).map((m) => `CSP: ${m}`));
       // Injected through the DevTools protocol, which the page's script policy doesn't apply to (a <script> tag
@@ -52,13 +51,31 @@ try {
       const { violations } = await page.evaluate(() =>
         // @ts-ignore axe is injected above
         window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
-      const label = `${p} at ${viewport.width}px`;
       // A script error can leave a tab half drawn and still pass axe, so it fails the check too.
       if (errors.length) { failed += errors.length; console.log(`FAIL ${label}: script error: ${errors.join("; ")}`); }
-      if (!violations.length) { if (!errors.length) console.log(`ok   ${label}`); continue; }
+      if (!violations.length) { if (!errors.length) console.log(`ok   ${label}`); return; }
       failed += violations.length;
       console.log(`FAIL ${label}`);
       for (const v of violations) console.log(`  ${v.id} (${v.impact}): ${v.help}\n    ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join("\n    ")}`);
+    };
+    for (const p of pages) {
+      errors.length = 0;
+      await page.goto(base + p, { waitUntil: "networkidle" });
+      await scan(`${p} at ${viewport.width}px`);
+      if (p === "/demo/finances") {
+        // The what-if result and its error message only exist after the form is used, so check both states too.
+        errors.length = 0;
+        await page.click("#whatif-form button[type=submit]");
+        await scan(`${p} what-if error at ${viewport.width}px`);
+        errors.length = 0;
+        await page.fill("#wi-amount", "1,250");
+        await page.check("#whatif-form input[name=when][value=monthly]");
+        await page.check("#whatif-form input[name=from][value=savings]");
+        await page.check("#wi-need");
+        await page.click("#whatif-form button[type=submit]");
+        await page.waitForSelector("#fin-whatif table");
+        await scan(`${p} what-if result at ${viewport.width}px`);
+      }
     }
     await page.close();
   }

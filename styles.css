@@ -314,6 +314,34 @@ button, input { font: inherit; color: inherit; }
   .tl-meta { grid-column: 1 / -1; }
 }
 
+/* Upcoming bills */
+.up-soon { border-color: rgba(255, 181, 71, 0.7); border-left-width: 5px; background: rgba(255, 181, 71, 0.06); }
+.b-soon { color: var(--amber); }
+
+/* What if */
+.wi-intro { margin-top: 0; }
+.wi-form { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
+.wi-field { display: flex; flex-direction: column; gap: 6px; }
+.wi-field label, .wi-set legend { font-weight: 700; color: var(--cyan-soft); }
+.wi-field input { min-height: 44px; max-width: 18em; padding: 8px 12px; background: rgba(2, 8, 14, 0.7); border: 1px solid var(--line-strong); border-radius: var(--radius); font-variant-numeric: tabular-nums; }
+.wi-field input[aria-invalid="true"] { border-color: #ffa3ab; border-width: 2px; }
+.wi-hint { font-size: 0.92rem; color: var(--muted); }
+.wi-error { font-weight: 700; color: #ffa3ab; }
+.wi-error::before { content: "! "; }
+.wi-set { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.wi-set legend { padding: 0; margin-bottom: 4px; }
+.wi-monthly { display: flex; flex-direction: column; gap: 10px; }
+.wi-monthly[hidden] { display: none; }
+.wi-choice { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.wi-choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--cyan-soft); }
+.wi-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.wi-result:empty { display: none; }
+.wi-result { margin-top: 16px; }
+.wi-row-note { display: block; font-weight: 400; font-size: 0.9rem; color: var(--muted); }
+.wi-warnings { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+.wi-warnings li { padding: 8px 12px; border: 1px solid rgba(255, 181, 71, 0.7); border-left-width: 5px; border-radius: var(--radius); }
+.wi-warn-mark { display: inline-block; width: 1.3em; height: 1.3em; line-height: 1.3em; text-align: center; border-radius: 50%; border: 1px solid var(--amber); color: var(--amber); font-weight: 700; }
+
 /* Allocation bars */
 .fin-bars { margin-top: 8px; }
 .fin-bar-label { margin-top: 14px; font-weight: 700; }
