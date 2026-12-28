@@ -1,4 +1,4 @@
-<!-- generated from .engineering/state.json (revision 12); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 13); edit state.json through a checkpoint, not this file -->
 
 # cortex: development status
 
@@ -7,8 +7,8 @@ All values are **agent-reported**, not independently verified. Check GitHub befo
 - Milestone: Cortex 2.0 live; owner sign-off pending
 - Active task: none recorded
 - Branch: `main` · PR #63
-- Recorded commit: `c6fcad2` on `main`
-- Last checkpoint: 2026-12-28T16:14:09Z by Claude Code
+- Recorded commit: `6510c52` on `main`
+- Last checkpoint: 2026-12-28T17:36:37Z by Claude Code (Claude Duet)
 
 ## Next action
 
@@ -18,6 +18,7 @@ Joshua Small checks the Upcoming bills and What if panels with his own sheet, se
 
 - PR #69 (2026-12-28): Finances upcoming bills and a what-if purchase check, merged
 - PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)
+- PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added
 
 ## In progress
 
