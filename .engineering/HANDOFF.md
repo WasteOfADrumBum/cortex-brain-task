@@ -1,27 +1,28 @@
-<!-- generated from .engineering/state.json (revision 11) -->
+<!-- generated from .engineering/state.json (revision 12) -->
 
 # Handoff: cortex
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 11, `cp-2026-12-28-finances-whatif-upcoming`, 2026-12-28T02:11:01.799Z by Claude Code (claude-opus-5-5)
+- Checkpoint: revision 12, `handoff-refresh-2026-12-28`, 2026-12-28T16:14:09Z by Claude Code (claude-opus-5-5)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 
 ## Continue with
 
-Joshua Small sets the Vercel variables from #62 and #63, merges the open PRs in the order in nextAction, and posts the 2.0 attestation.
+Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs/SECURITY.md (threat model), .claude/skills/verify/SKILL.md. Protect main ruleset is active (checked 2026-12-28).
 
 ## Unfinished
 
-- Owner decision: make the repo private or scrub git history (the old file ids and tab names remain in history).
-- ROADMAP open questions for Joshua: Vault legend words, News sources for two categories, briefing time, Muse check.
+- Owner: set CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID and CORTEX_ABOUT_DOC_ID in Vercel, then #63 merges
+- Owner: ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID in Vercel for server sign-in
+- Owner: Cortex 2.0 sign-off on Hub PR #297
+- Owner: make the repo private or scrub git history (old file ids remain in history)
+- Owner answers in ROADMAP: Vault legend words, News sources for two categories, briefing time, Muse check
 
 ## Blockers
 
-- Merge approval belongs to Joshua Small
-- #63 must not merge before CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID and CORTEX_ABOUT_DOC_ID are set in Vercel
-- Server sign-in takes effect only after ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID are set in Vercel
+- #63 must not merge before the CORTEX_* variables are set in Vercel
 
 ## Decisions
 
