@@ -110,6 +110,8 @@ Acceptance: a first-time viewer can say what each Home panel means and what to c
 
 ## Finances tab and ingest endpoint
 
+> Superseded in 2.0: Finances reads the J&M P&L sheet directly in the browser. The paste import, `/api/finance` and `/api/ingest/finance` described below were removed; this section is kept as the original plan.
+
 ChatGPT's Finances scheduled task can't POST to a URL, so v1 is a paste import: the task outputs JSON in a fixed schema, the user pastes it into Cortex, and Cortex validates and saves it to Drive. The ingest endpoint is built now with the same validation so automation can plug in later without changes.
 
 **v2 automation (to verify):** if the ChatGPT task can email its result, the daily Claude routine reads that email, extracts the JSON block and writes `finance/YYYY-MM.json` to Drive. Cortex then reads it in the browser with the read-only token. Fully automatic, no new services.

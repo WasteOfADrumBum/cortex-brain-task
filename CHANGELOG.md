@@ -6,13 +6,22 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 
 ### Added
 
+- **Finances: money-app views, from the sheet only.** Borrowed from how Monarch Money and Rocket Money lay out money, and checked against what the J&M P&L actually records: an **Accounts** list grouped by type (cash, retirement, property, kids' savings, cards, loans) with owner, balance and how old each balance is, marked **Old** past 30 days; a **Net worth** panel with the latest record, its change, a chart and what it's made of; **Cash on hand** and **Net worth** cards; a strip saying how old the sheet's balances are; **Bills by paycheck** (each predicted payday against the bills due before the next one); **tracked bills this month against last**, like for like; **plan against paid** for each tracked bill, flagged when a bill runs over plan; a **fixed / flexible / non-monthly budget**; **Subscriptions** with totals, possible duplicates, yearly renewals coming up and ones set to end; a **mortgage payoff** forecast checked against the lender's maturity date, with +$100 and +$250 a month, and card interest if balances are carried; the emergency runway as a month; and a list of what money apps show that the sheet can't yet. Every chart has the same numbers in text or a table. No bank connection, no new setting.
+
+- **Finances: Upcoming bills.** The next due date of every bill, debt payment and card for the next 60 days, soonest first, with anything due in 3 days or less marked with a badge and the words "Due in N days" (not colour alone). Shows the household total, what's on a parent's card, and a folded list of bills with no usable due date in the sheet, so none are given a made-up date.
+- **Finances: What if I buy it?** Enter a purchase, one time or every month, and see how it moves the cash counted for emergencies, both emergency runways, the savings rate and the monthly plan, with warnings when a runway drops below 3 or 6 months or the plan goes over take-home pay. It only works out numbers in the browser; nothing is saved and the sheet isn't changed. CI's axe run now also checks the form's error and result states.
+- **Settings page** (`/settings`, linked from the Connections panel on Ops): every setting Cortex reads, by a readable label, shown as set privately in Vercel, from the repo's public `config.js`, missing, not usable, or optional and not set, with an icon and words for each. Names and states only, from the new `GET /api/settings`. CI checks that every variable the server reads is declared and documented, and warns for values still in `config.js`; a new **Settings (live)** workflow checks the live site after each production deploy once `SETTINGS_CHECK_TOKEN` is set.
+- **SECURITY.md**: how to report a vulnerability privately (a GitHub security advisory), what is supported (production) and what to expect.
 - **Ops trends**: live deploys per week (12 weeks, with a table view), build success from each project's newest 15 deploys, pull requests merged per project, and whether each live site answers right now and how fast. Every bar has its number written beside it.
 - **Ops card previews**: a screenshot of each live site at the top of its card (`/api/preview`, Microlink's free tier, cached a day on Vercel's CDN), with the project logo in the corner; a logo full size when there is no site. Drop `<project>.png` into `assets/projects/` to replace a placeholder. Each card now has **Open site**, **GitHub repo** and **Pull requests** buttons.
 - **News summaries and pictures**: each headline has a summary of one paragraph or less and a small square picture on the left, from the feed or, when the feed has none, the article page's own preview tags; a tile with the source's initials stands in when there is no picture.
+- **Secret scan in CI**: a gitleaks job scans the whole git history on every pull request and push to main, with the binary pinned by version and checked against its sha256. The CI gate now waits for it.
 
 - **Connections panel** on the Ops tab: which server connections are set up (Todoist and Calendar, GitHub, Google, finance automation), what each one unlocks, and the Vercel variable names still missing. `/api/setup` reports names and true/false only, never values.
 
 ### Changed
+
+- **Scripts locked to Cortex's own files**: the Content-Security-Policy now sends `script-src 'self'` on every page, so the browser runs only Cortex's own script files (no inline code, no other site's scripts). Google sign-in still works because it is a full-page redirect, not a Google script. CI's axe run loads every `/demo` tab under the same policy and fails on anything it blocks.
 
 - **Finances rebuilt to read the sheet honestly** ([docs/finances.md](docs/finances.md)): an overview of take-home, commitments, **unallocated in recorded plan** (renamed from "left over", with what's missing listed) and emergency coverage; a Needs attention panel that links each gap or conflict to its tab and row; paydays (predicted from the dated paystub) and due dates for the next 31 days, with undated items listed; the monthly plan as recorded and with the sheet's own estimates, against 50/30/20 as a reference; savings in separate buckets (bills reserve, emergency, other, children's, retirement) with runway only when it can be worked out; debt with balance types and missing fields; trends from dated records with gaps left empty. Every figure says whether it is recorded, an estimate, confirmed or unknown. Parent-paid bills, the spending allowance, card repayments and payroll 401(k) are no longer double counted or mixed in. Easier to read: plainer font, bigger text, details folded away. Home's Money panel uses the same rules and no longer shows a green tick for an incomplete plan.
 
@@ -24,6 +33,14 @@ All notable changes to Cortex. Versions follow [Semantic Versioning](https://sem
 
 - **Sign-in goes to Google and back in the same tab** instead of a popup. Google's popup could finish without handing the sign-in back, which left Cortex on the sign-in screen with no message. The Google client now needs the site URL (with a trailing slash) under Authorized redirect URIs. Any sign-in failure now says why on the sign-in screen.
 - "Not set up yet" messages in Finances and approvals now name only the Google variables that are actually missing and point to the Connections panel.
+
+### Removed
+
+- **`/api/finance` and `/api/ingest/finance`**, with their Drive save code (`api/_finance-store.js`), the JSON month schema (`src/finance-lib.js`) and the `CORTEX_INGEST_TOKEN` setting. No page has called them since Finances started reading the sheet directly, and they still deployed with Drive write access. Months already saved in Drive under `/Cortex/finance/` are left where they are.
+
+### Fixed
+
+- **Finances: separately kept cash is read again.** A note on the Savings tab that mentions "cash snapshots" was taken for the separate cash section's title, so that section came back empty; the title row is now matched in capitals only.
 
 ## [2.0.0] - unreleased
 

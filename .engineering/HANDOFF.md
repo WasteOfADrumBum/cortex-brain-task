@@ -1,25 +1,28 @@
-<!-- generated from .engineering/state.json (revision 9) -->
+<!-- generated from .engineering/state.json (revision 15) -->
 
 # Handoff: cortex
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 9, `cp-2026-11-19-finances-honest-dashboard`, 2026-11-19T22:39:51Z by Claude Code
+- Checkpoint: revision 15, `files-ids-2026-12-30`, 2026-12-30T17:54:24Z by Claude Code (Claude Duet)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 
 ## Continue with
 
-Joshua Small checks /finances with the real sheet, then decides on merging PR #50.
+Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs/SECURITY.md (threat model), .claude/skills/verify/SKILL.md. Protect main ruleset is active (checked 2026-12-28).
 
 ## Unfinished
 
-_none recorded_
+- Owner: check the new Finances views signed in against the J&M P&L (PR #71)
+- Owner: ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID in Vercel for server sign-in
+- Owner: Cortex 2.0 sign-off on Hub PR #297
+- Owner: make the repo private or scrub git history (old file ids remain in history)
+- Owner answers in ROADMAP: Vault legend words, News sources for two categories, briefing time, Muse check
 
 ## Blockers
 
-- Merge approval belongs to Joshua Small
-- Live Finances check needs his Google sign-in
+_none recorded_
 
 ## Decisions
 

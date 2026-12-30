@@ -10,6 +10,7 @@ import { news } from "./news.js";
 import { ops } from "./ops.js";
 import { briefing } from "./briefing.js";
 import { setup } from "./setup.js";
+import { settings } from "./settings.js";
 
 /** @type {import("../types").DemoTrack[]} */
 const playlist = [
@@ -19,5 +20,5 @@ const playlist = [
 ];
 
 /** @type {import("../types").DemoData} */
-const demo = { notes, storage, tasks, checks, calendar, weather, finances, news, ops, briefing, setup, playlist };
+const demo = { notes, storage, tasks, checks, calendar, weather, finances, news, ops, briefing, setup, settings, playlist };
 export default demo;

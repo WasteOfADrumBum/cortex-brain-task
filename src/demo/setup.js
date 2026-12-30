@@ -1,4 +1,4 @@
-// Sample connections for /demo: everything connected except the optional finance automation, so both states show.
+// Sample connections for /demo: everything connected.
 import { connections } from "../setup-lib.js";
 /** @typedef {import("../types").Connection} Connection */
 

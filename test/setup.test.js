@@ -14,7 +14,7 @@ test("connections name the missing variables and treat blank values as missing",
   assert.deepEqual(by.planner.missing, ["GCAL_ICS_URLS"]);
   assert.equal(by.planner.ready, false);
   assert.deepEqual(by.google.missing, ["GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN"]);
-  assert.equal(by.ingest.optional, true);
+  assert.equal(by.ingest, undefined, "the finance automation connection was removed with /api/ingest/finance");
   assert.equal(connections(Object.fromEntries(VARS.map((v) => [v, "x"]))).every((r) => r.ready && !r.missing.length), true);
 });
 
@@ -56,9 +56,13 @@ test("the Drive message names only the Google variables that are missing", () =>
   }
 });
 
-test("the demo shows connected and optional states", () => {
+test("the demo shows every connection as connected", () => {
   const rows = demo.setup();
   assert.equal(rows.length, CONNECTIONS.length);
-  assert.ok(rows.some((r) => r.ready));
-  assert.ok(rows.some((r) => !r.ready && r.optional));
+  assert.ok(rows.every((r) => r.ready && !r.missing.length));
+});
+
+test("an optional connection that isn't set up is reported as optional, not missing", () => {
+  const rows = connections({}, [{ id: "extra", label: "Extra", vars: ["EXTRA_VAR"], unlocks: "Nothing yet.", optional: true }]);
+  assert.deepEqual(rows, [{ id: "extra", label: "Extra", unlocks: "Nothing yet.", optional: true, ready: false, missing: ["EXTRA_VAR"] }]);
 });

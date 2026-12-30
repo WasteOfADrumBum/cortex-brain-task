@@ -2,3 +2,6 @@ node_modules/
 .env
 .env.local
 .vercel
+
+# ModsPack reports (CI uploads them as an artifact)
+.modspack/reports/

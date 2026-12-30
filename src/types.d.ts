@@ -178,33 +178,6 @@ export interface OpsResponse {
   warnings: string[];
 }
 
-// ---------- Finances (phase 4): Drive /Cortex/finance/YYYY-MM.json, saved by /api/finance and /api/ingest/finance ----------
-/** One month as the ChatGPT Finances report outputs it (docs/cortex-v2-spec.md). Checked by src/finance-lib.js. */
-export interface FinanceIncome { name: string; amount: number; /** "YYYY-MM-DD" */ date: string }
-export interface FinanceBill { name: string; amount: number; /** "YYYY-MM-DD" */ due: string; paid: boolean; category?: string }
-export interface FinanceCoverage {
-  /** Nickname plus last 4 digits at most, e.g. "Checking ...4417". */
-  account: string;
-  status: "complete" | "delayed" | "unavailable";
-}
-export interface FinanceMonth {
-  /** "YYYY-MM". */
-  month: string;
-  periodStart: string;
-  periodEnd: string;
-  source: string;
-  generatedAt: string;
-  totals: { in: number; out: number };
-  coverage: FinanceCoverage[];
-  income: FinanceIncome[];
-  bills: FinanceBill[];
-  notes?: string;
-}
-/** A saved month as /api/finance returns it: the month plus when Cortex saved it. */
-export interface SavedFinanceMonth extends FinanceMonth { savedAt: string }
-/** GET /api/finance?year=YYYY: every saved month of the year, oldest first. */
-export interface FinanceYear { year: number; months: SavedFinanceMonth[] }
-
 // ---------- Finances from the J&M P&L Google Sheet (read in the browser; src/finance-sheet.js, src/finance-model.js) ----------
 /** Where a value lives in the workbook, for links: tab name and A1 range. */
 export interface SheetRef { tab: string; range: string }
@@ -259,6 +232,8 @@ export interface SheetFinance {
   investments: { name: string; type: string; perPeriod: number | null; monthly: number | null; status: string; note: string; ref: SheetRef }[];
   separateCash: { name: string; balance: number | null; kind: string; ref: SheetRef }[];
   separateCashDate: string | null;
+  /** Whose separate cash it is, from the section title ("Alex"); "" when the title doesn't say. */
+  separateCashOwner: string;
   savingsNotes: SheetNote[];
   dashboard: SheetLabelled[];
   estimates: SheetLabelled[];
@@ -340,6 +315,7 @@ export interface DemoData {
   ops(now: Date): OpsResponse;
   briefing(now: Date): BriefingFile[];
   setup(): Connection[];
+  settings(): SettingsResponse;
   playlist: DemoTrack[];
 }
 
@@ -422,3 +398,36 @@ export interface ApprovalsResponse {
   configured: boolean;
   decisions: Record<string, { status: ApprovalStatus; at: string; note?: string }>;
 }
+
+// ---------- Settings (src/settings-lib.js, /api/settings, the Settings tab) ----------
+
+export type SettingFlag = "set" | "unset" | "invalid";
+export interface SettingDef {
+  name: string;
+  label: string;
+  group: string;
+  required: boolean;
+  use: string;
+  /** For a setting with a format: whether a value is usable (the value never leaves the server). */
+  valid?: (value: string) => boolean;
+  /** Why a set value isn't usable, in words that never repeat the value. */
+  invalid?: string;
+  /** False while Cortex still takes this value from config.js even when the variable is set (default true). */
+  readsEnv?: boolean;
+  /** Where the public config.js may hold the same value: a top-level key, or a quick link's Drive URL by label. */
+  repo?: { key?: string; check?: (value: string) => boolean; launcher?: string };
+}
+export interface SettingRow {
+  name: string;
+  label: string;
+  group: string;
+  use: string;
+  required: boolean;
+  state: "private" | "repo" | "invalid" | "missing" | "optional";
+  /** Set in Vercel, and config.js still holds a copy. */
+  repoCopy: boolean;
+  /** False while Cortex still takes the value from config.js even though the variable is set. */
+  readsEnv: boolean;
+  reason: string;
+}
+export interface SettingsResponse { flags: Record<string, SettingFlag> }

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { router } from "./routes.js";
 
 const route = router(fileURLToPath(new URL("../", import.meta.url)));
-const TABS = ["planner", "finances", "news", "vault", "ops"];
+const TABS = ["planner", "finances", "news", "vault", "ops", "settings"];
 
 test("real routes serve their pages", () => {
   assert.equal(route("/").file, "index.html");

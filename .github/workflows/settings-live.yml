@@ -1,0 +1,35 @@
+name: Settings (live)
+
+# After each successful production deploy, asks the live site which settings are set in Vercel (names and states
+# only, never values) and checks them against config.js, the same way the Settings tab does. Needs the repository
+# secret SETTINGS_CHECK_TOKEN (same value as the Vercel variable of that name); without it the job says so and passes.
+# Fails when a required setting is missing or a set value isn't usable. Not part of the CI gate.
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: settings-live
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: Live settings
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment_status.environment == 'Production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - name: Live settings (names and states only)
+        env:
+          SETTINGS_CHECK_TOKEN: ${{ secrets.SETTINGS_CHECK_TOKEN }}
+        run: node scripts/check-settings.mjs --live https://cortex.onesmall.company

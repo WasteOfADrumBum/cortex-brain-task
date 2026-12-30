@@ -1,28 +1,29 @@
 {
   "stateVersion": 1,
-  "revision": 9,
-  "checkpointId": "cp-2026-11-19-finances-honest-dashboard",
+  "revision": 15,
+  "checkpointId": "files-ids-2026-12-30",
   "projectId": "cortex",
   "repository": "https://github.com/WasteOfADrumBum/cortex-brain-task",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
   "recorded": {
-    "branch": "feat/finances-honest-dashboard",
-    "commit": "354330b8f4d28c2acb0911420d6225a97d300c16",
-    "recordedAt": "2026-11-19T22:39:51Z"
+    "branch": "main",
+    "commit": "5f3370b0654041ad329f359aceff93f6c50c3198",
+    "recordedAt": "2026-12-30T17:54:24Z"
   },
   "development": {
-    "milestone": "Cortex v2 (after 1.0)",
-    "activeTask": {
-      "id": "finances-honest-dashboard",
-      "title": "Rebuild the Finances tab to read the J&M P&L sheet honestly"
-    },
-    "workingBranch": "feat/finances-honest-dashboard",
-    "activePr": 50,
+    "milestone": "Cortex 2.0 live; owner sign-off pending",
+    "activeTask": null,
+    "workingBranch": "feat/finances-money-app-views",
+    "activePr": null,
     "lastCompleted": [
-      "Finances rebuild: src/finance-model.js (money rules), wider sheet reader, seven views, docs/finances.md; PR #50 open, CI green (tests, axe, checkpoint)."
+      "PR #71 (2026-12-28): Finances accounts, net worth, budget, subscriptions, bills by paycheck and mortgage payoff views from the sheet",
+      "PR #69 (2026-12-28): Finances upcoming bills and a what-if purchase check, merged",
+      "PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)",
+      "PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added",
+      "PR #63 (2026-12-30): Drive file ids moved out of the public config.js to Vercel (CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID, CORTEX_ABOUT_DOC_ID set in production and preview by Claude Duet on Joshua Small's go-ahead); Settings now reads them from Vercel"
     ],
     "inProgress": [],
-    "nextAction": "Joshua Small checks /finances signed in with the real sheet on the Vercel preview or after merge, then decides whether to merge PR #50."
+    "nextAction": "Joshua Small signs in on the live Finances page and checks Accounts, Net worth, Bills by paycheck, Budget and Subscriptions against his sheet, and that the Second Brain and the Rules index and About me quick links still load (file ids now come from Vercel); posts the 2.0 attestation (Hub PR #297)."
   },
   "decisions": {
     "made": [
@@ -42,27 +43,32 @@
       {
         "command": "npm test",
         "result": "pass",
-        "commit": "354330b8f4d28c2acb0911420d6225a97d300c16",
-        "at": "2026-11-19T22:39:51Z",
+        "commit": null,
+        "at": "2026-12-30T17:54:24Z",
         "ciRunUrl": null
       }
     ],
     "unverifiedChanges": [
-      "Finances with the real sheet (needs the owner's Google sign-in); tab links depend on the Sheets API or config tab ids"
+      "PR #71: the new Finances views ran on /demo sample data and parts of the real sheet; nobody has looked at them signed in with the real sheet yet. Axe runs in CI only (no local browser).",
+      "The open security PRs are checked by CI only; server-side sign-in (#62) and private file ids (#63) also need a signed-in check on the live site after the owner sets their variables.",
+      "Cortex 2.0 is live but not yet attested by the owner."
     ]
   },
   "handoff": {
     "lastAgent": {
-      "tool": "Claude Code",
+      "tool": "Claude Code (Claude Duet)",
       "model": null
     },
-    "checkpointedAt": "2026-11-19T22:39:51Z",
-    "unfinished": [],
-    "blockers": [
-      "Merge approval belongs to Joshua Small",
-      "Live Finances check needs his Google sign-in"
+    "checkpointedAt": "2026-12-30T17:54:24Z",
+    "unfinished": [
+      "Owner: check the new Finances views signed in against the J&M P&L (PR #71)",
+      "Owner: ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID in Vercel for server sign-in",
+      "Owner: Cortex 2.0 sign-off on Hub PR #297",
+      "Owner: make the repo private or scrub git history (old file ids remain in history)",
+      "Owner answers in ROADMAP: Vault legend words, News sources for two categories, briefing time, Muse check"
     ],
-    "continuation": "Joshua Small checks /finances with the real sheet, then decides on merging PR #50.",
+    "blockers": [],
+    "continuation": "Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs/SECURITY.md (threat model), .claude/skills/verify/SKILL.md. Protect main ruleset is active (checked 2026-12-28).",
     "uncommittedWorkOutsideCheckpoint": "none",
     "persistedBy": "local-file"
   },

@@ -1,5 +1,5 @@
 // Server-side Google Drive access for Cortex's own files, with the drive.file scope (Cortex sees only files it
-// created). Used by the finance and approvals routes; the same Google token also carries the calendar.events scope
+// created). Used by the approvals routes; the same Google token also carries the calendar.events scope
 // for approved Calendar changes (api/_gcal.js). Files starting with "_" are not Vercel functions.
 // Env: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (an OAuth "Web application" client) and GOOGLE_REFRESH_TOKEN
 // (made once with scripts/get-refresh-token.mjs). Nothing here is cached between instances except folder ids.
