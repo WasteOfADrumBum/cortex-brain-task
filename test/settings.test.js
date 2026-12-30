@@ -37,7 +37,7 @@ test("rows: private, from the repo, missing, invalid and optional", () => {
   assert.equal(rows.TODOIST_TOKEN.state, "private");
   assert.equal(rows.CORTEX_FINANCE_SHEET_ID.state, "private");
   assert.equal(rows.CORTEX_FINANCE_SHEET_ID.repoCopy, true);
-  assert.equal(rows.CORTEX_FINANCE_SHEET_ID.readsEnv, false, "Cortex still reads config.js for the file ids until #63");
+  assert.equal(rows.CORTEX_FINANCE_SHEET_ID.readsEnv, true, "Cortex reads the file ids from Vercel since #63");
   assert.equal(rows.CORTEX_RULES_DOC_ID.state, "repo");
   assert.equal(rows.CORTEX_ABOUT_DOC_ID.state, "missing");
   assert.equal(rows.CORTEX_BRAIN_FOLDER_ID.state, "missing");

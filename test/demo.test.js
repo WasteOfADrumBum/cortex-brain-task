@@ -75,8 +75,7 @@ test("the demo contains nothing personal from config.js", () => {
   const ctx = loadScript("config.js");
   const cfg = ctx.window.CORTEX_CONFIG;
   const personal = [
-    cfg.userName, cfg.weather.name, cfg.brainFolderId, cfg.financeSheetId, cfg.googleClientId, cfg.spotifyPlaylistUrl.split("/").pop(),
-    ...cfg.launchers.map((l) => l.url).filter((u) => /drive\.google\.com\/(file|drive\/folders)/.test(u)).map((u) => u.match(/[-\w]{25,}/)[0]),
+    cfg.userName, cfg.weather.name, cfg.googleClientId, cfg.spotifyPlaylistUrl.split("/").pop(),
     "WasteOfADrumBum", "cortex-brain-task", "Joshua", "One Small",
   ];
   const now = new Date();

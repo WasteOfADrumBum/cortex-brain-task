@@ -29,12 +29,11 @@ export const SETTINGS = [
   { name: 'GOOGLE_CLIENT_ID', label: 'Google client ID (server)', group: 'Google Drive and Calendar', required: true, use: 'Approvals and the audit log write to Drive and Calendar with it.' },
   { name: 'GOOGLE_CLIENT_SECRET', label: 'Google client secret', group: 'Google Drive and Calendar', required: true, use: 'Goes with the server client ID.' },
   { name: 'GOOGLE_REFRESH_TOKEN', label: 'Google refresh token', group: 'Google Drive and Calendar', required: true, use: 'Lets the server act for you in Drive and Calendar.' },
-  // Private Drive file ids. readsEnv: false until Cortex reads them from Vercel (the change that moves them out of
-  // config.js, PR #63, sets it to true); until then the app uses config.js even when the variable is set.
-  { name: 'CORTEX_FINANCE_SHEET_ID', readsEnv: false, label: 'Finance sheet ID', group: 'Your Drive files', required: true, use: 'Finances and the Home Money panel.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { key: 'financeSheetId', check: googleId } },
-  { name: 'CORTEX_BRAIN_FOLDER_ID', readsEnv: false, label: 'Second Brain folder ID', group: 'Your Drive files', required: true, use: 'The Second Brain on Home, Vault and Ops.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { key: 'brainFolderId', check: googleId } },
-  { name: 'CORTEX_RULES_DOC_ID', readsEnv: false, label: 'Rules index doc ID', group: 'Your Drive files', required: true, use: 'The Rules index quick link.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { launcher: 'Rules index' } },
-  { name: 'CORTEX_ABOUT_DOC_ID', readsEnv: false, label: 'About me doc ID', group: 'Your Drive files', required: true, use: 'The About me quick link.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { launcher: 'About me' } },
+  // Private Drive file ids: Cortex reads them from Vercel through /api/files (PR #63); config.js no longer holds them.
+  { name: 'CORTEX_FINANCE_SHEET_ID', label: 'Finance sheet ID', group: 'Your Drive files', required: true, use: 'Finances and the Home Money panel.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { key: 'financeSheetId', check: googleId } },
+  { name: 'CORTEX_BRAIN_FOLDER_ID', label: 'Second Brain folder ID', group: 'Your Drive files', required: true, use: 'The Second Brain on Home, Vault and Ops.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { key: 'brainFolderId', check: googleId } },
+  { name: 'CORTEX_RULES_DOC_ID', label: 'Rules index doc ID', group: 'Your Drive files', required: true, use: 'The Rules index quick link.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { launcher: 'Rules index' } },
+  { name: 'CORTEX_ABOUT_DOC_ID', label: 'About me doc ID', group: 'Your Drive files', required: true, use: 'The About me quick link.', valid: googleId, invalid: 'not a Google file id (paste only the id, not the link)', repo: { launcher: 'About me' } },
   // Checks
   { name: 'SETTINGS_CHECK_TOKEN', label: 'Settings check token', group: 'Checks', required: false, use: 'Lets the CI pipeline read this page\'s states after each production deploy. Same value as the GitHub secret of the same name.', valid: long, invalid: 'shorter than the 32 characters it needs' },
 ];

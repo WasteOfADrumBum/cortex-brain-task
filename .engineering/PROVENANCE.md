@@ -7,3 +7,4 @@ Rules: `.ai/shared/provenance.md` (One Small AI Engineering Standards). Agent id
 One line per pull request, oldest first: `- <date, UTC> | <#PR or branch> | <agent>: <role> | <why>`.
 
 - 2026-12-28 | #72 | claude-duet: made | adopt AI provenance (ai-standards 1.3.0): agent instructions, PR template, this ledger and an advisory check
+- 2026-12-30 | #63 | claude-duet: made | finish moving private Drive file ids out of the public config.js: merge main, Settings reads the ids from Vercel, variables set

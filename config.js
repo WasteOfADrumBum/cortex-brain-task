@@ -4,22 +4,11 @@ window.CORTEX_CONFIG = {
   // Its Authorized redirect URIs must list the site URL with a trailing slash, e.g. https://cortex.onesmall.company/
   googleClientId: "1026246530998-ohni0qethq13jor9hreup0v81hlmkptr.apps.googleusercontent.com",
 
-  // The "Second Brain" folder in Google Drive.
-  brainFolderId: "1IztK9-y6uuh6QQEH3y927MlVjYXeMUgo",
-
-  // The J&M P&L Google Sheet. Finances and Home read it straight from Drive in this browser (read-only), so the
-  // numbers never pass through the Cortex server. The id is the long part of the sheet's address.
-  financeSheetId: "17PgdaJg41rDKRJqWLj_GyhIPedyaA_OQZftyqnsR_5Y",
-  // Tab ids in that sheet, so Finances can link straight to a tab and range. Only used when the Sheets API can't be
-  // reached; tab ids don't change when a tab is edited or renamed, only when it is deleted and made again.
-  financeSheetTabs: {
-    "Summary": 246036219, "Household Dashboard": 1900326001, "Trends Dashboard": 60102004, "Joshua Income": 1340560512,
-    "Joshua Paycheck History": 795551172, "Maggie Income": 1244205992, "Maggie Paycheck History": 925825144,
-    "Debt & Loans": 1501708750, "Recurring Expenses": 961971027, "Bill Trends": 60102001, "Subscription Trends": 60102002,
-    "Income Trends": 60102003, "Occasional Costs": 789313333, "Savings": 493986483, "Duke Energy": 1822032286,
-    "Davidson Water": 1221735853, "Dashboard Data": 1900326002, "Estimate Inputs": 1900326003,
-    "Net Worth History": 1900326004, "Layoff Plan": 1800660606,
-  },
+  // The ids of your own Drive files (the Second Brain folder, the budget sheet, the Rules index and About me docs)
+  // are not kept here, because this file is public. They are Vercel variables (CORTEX_BRAIN_FOLDER_ID,
+  // CORTEX_FINANCE_SHEET_ID, CORTEX_RULES_DOC_ID, CORTEX_ABOUT_DOC_ID) that /api/files gives only to a signed-in
+  // browser. Finances reads the budget sheet straight from Drive in this browser (read-only), so the numbers never
+  // pass through the Cortex server; links to a tab use the Sheets API's tab ids.
 
   // Default weather location. You can change it on the dashboard; that choice is saved in this browser.
   weather: {
@@ -38,11 +27,12 @@ window.CORTEX_CONFIG = {
   // Leave it empty to show a short "add a playlist" note instead.
   spotifyPlaylistUrl: "https://open.spotify.com/playlist/2E6Qyjz9QtsOr0uteaizsl",
 
-  // Quick links on Home. Add, remove or reorder freely.
+  // Quick links on Home. Add, remove or reorder freely. A link with `file` instead of `url` points at one of your
+  // private Drive files (see above) and appears once you are signed in.
   launchers: [
-    { label: "Second Brain", code: "SB", url: "https://drive.google.com/drive/folders/1IztK9-y6uuh6QQEH3y927MlVjYXeMUgo" },
-    { label: "Rules index", code: "00", url: "https://drive.google.com/file/d/1sTsh5KEZq3QoMdt2De56a5t9k8O1xUc9/view" },
-    { label: "About me", code: "AM", url: "https://drive.google.com/file/d/1ImALJi6d3dQLt5I8kaULeOXLrCBeBe9S/view" },
+    { label: "Second Brain", code: "SB", file: "brainFolder", kind: "folder" },
+    { label: "Rules index", code: "00", file: "rulesDoc" },
+    { label: "About me", code: "AM", file: "aboutDoc" },
     { label: "Gmail", code: "GM", url: "https://mail.google.com/" },
     { label: "Calendar", code: "CA", url: "https://calendar.google.com/" },
     { label: "Todoist", code: "TD", url: "https://app.todoist.com/" },

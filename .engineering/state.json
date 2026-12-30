@@ -1,30 +1,29 @@
 {
   "stateVersion": 1,
-  "revision": 14,
-  "checkpointId": "provenance-2026-12-28",
+  "revision": 15,
+  "checkpointId": "files-ids-2026-12-30",
   "projectId": "cortex",
   "repository": "https://github.com/WasteOfADrumBum/cortex-brain-task",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
   "recorded": {
     "branch": "main",
-    "commit": "9e263fa3eccbbcfed520ec877ecc2775f92cd22e",
-    "recordedAt": "2026-12-28T17:42:30Z"
+    "commit": "5f3370b0654041ad329f359aceff93f6c50c3198",
+    "recordedAt": "2026-12-30T17:54:24Z"
   },
   "development": {
     "milestone": "Cortex 2.0 live; owner sign-off pending",
     "activeTask": null,
     "workingBranch": "feat/finances-money-app-views",
-    "activePr": 71,
+    "activePr": null,
     "lastCompleted": [
       "PR #71 (2026-12-28): Finances accounts, net worth, budget, subscriptions, bills by paycheck and mortgage payoff views from the sheet",
       "PR #69 (2026-12-28): Finances upcoming bills and a what-if purchase check, merged",
       "PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)",
-      "PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added"
+      "PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added",
+      "PR #63 (2026-12-30): Drive file ids moved out of the public config.js to Vercel (CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID, CORTEX_ABOUT_DOC_ID set in production and preview by Claude Duet on Joshua Small's go-ahead); Settings now reads them from Vercel"
     ],
-    "inProgress": [
-      "PR #63 (Drive file ids out of config.js) open; must not merge before the CORTEX_* variables are set in Vercel"
-    ],
-    "nextAction": "Joshua Small signs in on the live Finances page and checks Accounts, Net worth, Bills by paycheck, Budget and Subscriptions against his sheet; sets the CORTEX_* file id variables in Vercel so #63 can merge; posts the 2.0 attestation (Hub PR #297)."
+    "inProgress": [],
+    "nextAction": "Joshua Small signs in on the live Finances page and checks Accounts, Net worth, Bills by paycheck, Budget and Subscriptions against his sheet, and that the Second Brain and the Rules index and About me quick links still load (file ids now come from Vercel); posts the 2.0 attestation (Hub PR #297)."
   },
   "decisions": {
     "made": [
@@ -42,25 +41,11 @@
   "verification": {
     "testsRun": [
       {
-        "command": "npm test (local: tsc + node --test, 136 tests)",
+        "command": "npm test",
         "result": "pass",
-        "commit": "a5218aa8cbc3a8d75fcd339d3ffcef44596fecc3",
-        "at": "2026-12-28T17:36:07.394Z",
+        "commit": null,
+        "at": "2026-12-30T17:54:24Z",
         "ciRunUrl": null
-      },
-      {
-        "command": "npm test (CI job 'Type check and tests')",
-        "result": "pass",
-        "commit": "8b58e2c67fac57519117c49dff65370f0fd61183",
-        "at": "2026-12-18T21:57:44Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/cortex-brain-task/actions/runs/50396804790"
-      },
-      {
-        "command": "npm run check:a11y (CI job 'Accessibility (axe)')",
-        "result": "pass",
-        "commit": "8b58e2c67fac57519117c49dff65370f0fd61183",
-        "at": "2026-12-18T21:58:22Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/cortex-brain-task/actions/runs/50396804790"
       }
     ],
     "unverifiedChanges": [
@@ -74,18 +59,15 @@
       "tool": "Claude Code (Claude Duet)",
       "model": null
     },
-    "checkpointedAt": "2026-12-28T17:42:30Z",
+    "checkpointedAt": "2026-12-30T17:54:24Z",
     "unfinished": [
       "Owner: check the new Finances views signed in against the J&M P&L (PR #71)",
-      "Owner: set CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID and CORTEX_ABOUT_DOC_ID in Vercel, then #63 merges",
       "Owner: ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID in Vercel for server sign-in",
       "Owner: Cortex 2.0 sign-off on Hub PR #297",
       "Owner: make the repo private or scrub git history (old file ids remain in history)",
       "Owner answers in ROADMAP: Vault legend words, News sources for two categories, briefing time, Muse check"
     ],
-    "blockers": [
-      "#63 must not merge before the CORTEX_* variables are set in Vercel"
-    ],
+    "blockers": [],
     "continuation": "Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs/SECURITY.md (threat model), .claude/skills/verify/SKILL.md. Protect main ruleset is active (checked 2026-12-28).",
     "uncommittedWorkOutsideCheckpoint": "none",
     "persistedBy": "local-file"

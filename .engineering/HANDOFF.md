@@ -1,10 +1,10 @@
-<!-- generated from .engineering/state.json (revision 14) -->
+<!-- generated from .engineering/state.json (revision 15) -->
 
 # Handoff: cortex
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 14, `provenance-2026-12-28`, 2026-12-28T17:42:30Z by Claude Code (Claude Duet)
+- Checkpoint: revision 15, `files-ids-2026-12-30`, 2026-12-30T17:54:24Z by Claude Code (Claude Duet)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 
@@ -15,7 +15,6 @@ Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs
 ## Unfinished
 
 - Owner: check the new Finances views signed in against the J&M P&L (PR #71)
-- Owner: set CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID and CORTEX_ABOUT_DOC_ID in Vercel, then #63 merges
 - Owner: ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID in Vercel for server sign-in
 - Owner: Cortex 2.0 sign-off on Hub PR #297
 - Owner: make the repo private or scrub git history (old file ids remain in history)
@@ -23,7 +22,7 @@ Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs
 
 ## Blockers
 
-- #63 must not merge before the CORTEX_* variables are set in Vercel
+_none recorded_
 
 ## Decisions
 
