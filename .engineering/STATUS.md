@@ -1,4 +1,4 @@
-<!-- generated from .engineering/state.json (revision 15); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 16); edit state.json through a checkpoint, not this file -->
 
 # cortex: development status
 
@@ -6,9 +6,9 @@ All values are **agent-reported**, not independently verified. Check GitHub befo
 
 - Milestone: Cortex 2.0 live; owner sign-off pending
 - Active task: none recorded
-- Branch: `feat/finances-money-app-views`
-- Recorded commit: `5f3370b` on `main`
-- Last checkpoint: 2026-12-30T17:54:24Z by Claude Code (Claude Duet)
+- Branch: `claude/prevention`
+- Recorded commit: `1c99106` on `claude/prevention`
+- Last checkpoint: 2026-12-30T18:13:58Z by Claude Code (Claude Duet)
 
 ## Next action
 
@@ -21,6 +21,7 @@ Joshua Small signs in on the live Finances page and checks Accounts, Net worth, 
 - PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)
 - PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added
 - PR #63 (2026-12-30): Drive file ids moved out of the public config.js to Vercel (CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID, CORTEX_ABOUT_DOC_ID set in production and preview by Claude Duet on Joshua Small's go-ahead); Settings now reads them from Vercel
+- PR #73 (2026-12-30): Dependabot auto-merge for non-major updates once required checks pass;CodeQL scanning (JavaScript/TypeScript and workflows) (One Small Engineering docs/pr-watch.md)
 
 ## In progress
 

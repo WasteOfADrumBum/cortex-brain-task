@@ -1,26 +1,27 @@
 {
   "stateVersion": 1,
-  "revision": 15,
-  "checkpointId": "files-ids-2026-12-30",
+  "revision": 16,
+  "checkpointId": "prevention-2026-12-30",
   "projectId": "cortex",
   "repository": "https://github.com/WasteOfADrumBum/cortex-brain-task",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
   "recorded": {
-    "branch": "main",
-    "commit": "5f3370b0654041ad329f359aceff93f6c50c3198",
-    "recordedAt": "2026-12-30T17:54:24Z"
+    "branch": "claude/prevention",
+    "commit": "1c99106e5dfcceb1d53e93d91443a63174fcb488",
+    "recordedAt": "2026-12-30T18:13:58Z"
   },
   "development": {
     "milestone": "Cortex 2.0 live; owner sign-off pending",
     "activeTask": null,
-    "workingBranch": "feat/finances-money-app-views",
+    "workingBranch": "claude/prevention",
     "activePr": null,
     "lastCompleted": [
       "PR #71 (2026-12-28): Finances accounts, net worth, budget, subscriptions, bills by paycheck and mortgage payoff views from the sheet",
       "PR #69 (2026-12-28): Finances upcoming bills and a what-if purchase check, merged",
       "PRs #58 to #62 and #64 to #68 merged between 2026-12-19 and 2026-12-26 (server-side sign-in, gitleaks, CSP, settings page, docs)",
       "PR #72 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added",
-      "PR #63 (2026-12-30): Drive file ids moved out of the public config.js to Vercel (CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID, CORTEX_ABOUT_DOC_ID set in production and preview by Claude Duet on Joshua Small's go-ahead); Settings now reads them from Vercel"
+      "PR #63 (2026-12-30): Drive file ids moved out of the public config.js to Vercel (CORTEX_FINANCE_SHEET_ID, CORTEX_BRAIN_FOLDER_ID, CORTEX_RULES_DOC_ID, CORTEX_ABOUT_DOC_ID set in production and preview by Claude Duet on Joshua Small's go-ahead); Settings now reads them from Vercel",
+      "PR #73 (2026-12-30): Dependabot auto-merge for non-major updates once required checks pass;CodeQL scanning (JavaScript/TypeScript and workflows) (One Small Engineering docs/pr-watch.md)"
     ],
     "inProgress": [],
     "nextAction": "Joshua Small signs in on the live Finances page and checks Accounts, Net worth, Bills by paycheck, Budget and Subscriptions against his sheet, and that the Second Brain and the Rules index and About me quick links still load (file ids now come from Vercel); posts the 2.0 attestation (Hub PR #297)."
@@ -59,7 +60,7 @@
       "tool": "Claude Code (Claude Duet)",
       "model": null
     },
-    "checkpointedAt": "2026-12-30T17:54:24Z",
+    "checkpointedAt": "2026-12-30T18:13:58Z",
     "unfinished": [
       "Owner: check the new Finances views signed in against the J&M P&L (PR #71)",
       "Owner: ALLOWED_EMAIL, SESSION_SECRET and GOOGLE_SIGNIN_CLIENT_ID in Vercel for server sign-in",
