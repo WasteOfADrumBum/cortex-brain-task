@@ -8,3 +8,4 @@ One line per pull request, oldest first: `- <date, UTC> | <#PR or branch> | <age
 
 - 2026-12-28 | #72 | claude-duet: made | adopt AI provenance (ai-standards 1.3.0): agent instructions, PR template, this ledger and an advisory check
 - 2026-12-30 | #63 | claude-duet: made | finish moving private Drive file ids out of the public config.js: merge main, Settings reads the ids from Vercel, variables set
+- 2026-12-30 | #73 | claude-duet: made | prevention: Dependabot auto-merge for non-major updates once required checks pass;CodeQL scanning (JavaScript/TypeScript and workflows)

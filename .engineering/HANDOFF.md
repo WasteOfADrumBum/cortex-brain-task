@@ -1,10 +1,10 @@
-<!-- generated from .engineering/state.json (revision 15) -->
+<!-- generated from .engineering/state.json (revision 16) -->
 
 # Handoff: cortex
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 15, `files-ids-2026-12-30`, 2026-12-30T17:54:24Z by Claude Code (Claude Duet)
+- Checkpoint: revision 16, `prevention-2026-12-30`, 2026-12-30T18:13:58Z by Claude Code (Claude Duet)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 
